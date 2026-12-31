@@ -1,5 +1,6 @@
 // The board: trending, new, on a curve, top, with chains and filters. Every state has its own address, so it can be shared and works without a script.
 import { chainBySlug, config } from '../config.ts'
+import { db } from '../db.ts'
 import { list, SORTS, TABS, type Query, type Tab } from '../market/lists.ts'
 import { esc } from '../util/text.ts'
 import { asset, route, type Ask } from './http.ts'
@@ -62,7 +63,7 @@ export function board(p: Params, n: number, full = false): string {
 </div>`
 }
 const nothing = (p: Params) => Object.keys(p).some(k => k !== 'tab' && k !== 'page')
-  ? `<p class="none">No token fits these filters right now. <a href="${esc(href({ tab: p.tab ?? 'trending' }))}">Show all</a></p>`
+  ? p.chain && !db.get('SELECT 1 FROM tokens WHERE chain=? AND score>0 LIMIT 1', chainBySlug.get(p.chain)?.id ?? 0) ? `<p class="none">The list of ${esc(chainBySlug.get(p.chain)?.name ?? 'this chain')} is on its way. It takes a minute after a start.</p>` : `<p class="none">No token fits these filters right now. <a href="${esc(href({ tab: p.tab ?? 'trending' }))}">Show all</a></p>`
   : '<p class="none">The chains are being read right now. The first tokens show up here in a moment.</p>'
 
 route('GET', '/board', 'page', a => {

@@ -103,7 +103,7 @@ export function takePools(c: ChainConfig, body: any): Token[] {
       const ch = (w: string) => (sign === null ? null : f(a.price_change_percentage?.[w]))
       const tx = a.transactions?.h24 ?? {}
       const patch: Partial<Token> = {
-        pool: pool.id, price, price_at: t, liquidity, mcap: flip ? k.mcap : f(a.market_cap_usd) ?? f(a.fdv_usd),
+        pool: pool.id, price, price_at: t, liquidity, mcap: flip ? k.mcap : f(a.market_cap_usd) || f(a.fdv_usd) || null,
         ch5m: ch('m5'), ch1h: ch('h1'), ch6h: ch('h6'), ch24h: ch('h24'),
         vol5m: f(a.volume_usd?.m5) ?? 0, vol1h: f(a.volume_usd?.h1) ?? 0, vol6h: f(a.volume_usd?.h6) ?? 0, vol24h: f(a.volume_usd?.h24) ?? 0,
         buys24h: f(tx.buys) ?? 0, sells24h: f(tx.sells) ?? 0, traders24h: f(tx.unique_traders) ?? Math.max(f(tx.buyers) ?? 0, f(tx.sellers) ?? 0), stats_at: t,
@@ -229,10 +229,12 @@ export class GeckoLists {
   async run() {
     while (!this.stop) {
       const started = Date.now()
-      for (const c of this.chains()) {
+      // first of all something to see on the chains that have nothing but lists
+      for (const c of this.chains().sort((a, b) => Number(b.mode === 'api') - Number(a.mode === 'api'))) {
+        if (!this.chains().includes(c)) continue
         // the first page of what is trending in every round, the others take turns
         const turns = [`new_pools?${INC}&page=1`, `pools?${INC}&page=${1 + (Math.floor(this.round / 3) % 5)}`, `trending_pools?${INC}&page=${2 + (Math.floor(this.round / 3) % 4)}`]
-        const paths = [`trending_pools?${INC}&page=1`, ...(KEY ? turns : [turns[this.round % 3]!])]
+        const paths = [`trending_pools?${INC}&page=1`, ...(!this.round ? [] : KEY ? turns : [turns[this.round % 3]!])]
         for (const p of paths) {
           if (this.stop) return
           try {
@@ -240,6 +242,7 @@ export class GeckoLists {
             if (got.length) this.onTrades?.(got.map(t => t.id))
           } catch { /* the next round tries again */ }
         }
+        if (!this.round) continue
         // charts for the first rows that have none yet, one a round
         const bare = db.get<{ id: number }>("SELECT id FROM tokens WHERE chain=? AND source='api' AND score>0 AND (spark IS NULL OR spark LIKE '~%' OR stats_at-3600>coalesce((SELECT max(t) FROM candles WHERE token=tokens.id AND step=3600),0)) ORDER BY score DESC LIMIT 1", c.id)
         const t = (KEY || this.round % 2) && bare && getToken(c.id, db.get<{ address: string }>('SELECT address FROM tokens WHERE id=?', bare.id)!.address)
@@ -253,7 +256,7 @@ export class GeckoLists {
         }
       }
       this.round++
-      await new Promise(r => setTimeout(r, Math.max(1000, 45_000 - (Date.now() - started))))
+      await new Promise(r => setTimeout(r, this.round === 1 ? 1000 : Math.max(1000, 45_000 - (Date.now() - started))))
     }
   }
 }

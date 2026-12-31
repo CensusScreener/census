@@ -342,7 +342,9 @@ async function make(t: Token): Promise<Checks> {
     holderCheck(t).catch((): Awaited<ReturnType<typeof holderCheck>> => ({ check: none('holders', 'Biggest holders'), top: [] })),
     contractCheck(t).catch(() => none('contract', 'The contract')),
   ])
-  return { at: now(), list: [...sale, liquidity, devCheck(t), h.check, contract], top: h.top, ...(h.soon ? { soon: true } : {}) }
+  // a test sale needs a wallet that holds the token, and those come with the last trades
+  const waiting = t.source === 'api' && sale[0]!.mark === 'none' && !db.get('SELECT 1 FROM trades WHERE token=? LIMIT 1', t.id)
+  return { at: now(), list: [...sale, liquidity, devCheck(t), h.check, contract], top: h.top, ...(h.soon || waiting ? { soon: true } : {}) }
 }
 /** Pools from the public lists carry no kind. The contract itself says what it is. */
 async function shaped(t: Token, p: Pool): Promise<Pool> {

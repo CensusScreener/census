@@ -7,7 +7,7 @@ const base = `/api/v1/tokens/${t.chain}/${t.address}/candles`
 const young = t.created && Date.now() / 1000 - t.created < 5400
 let step = t.api ? (young ? 300 : 3600) : young ? 60 : t.created && Date.now() / 1000 - t.created < 172800 ? 300 : 900
 let rows = [], cap = false, wide = 9, back = 0, at = null, W = 0, H = 0, C = {}, ask_ = 0, moved = false
-const AXIS = 84, FOOT = 26
+const AXIS = 92, FOOT = 26
 
 if (t.api) $('[data-step="60"]', fig).remove()
 function colors() { const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim(); C = { ink: v('--ink'), soft: v('--ink-3'), line: v('--line'), up: v('--lamp'), upText: v('--lamp-text'), down: v('--down'), bg: v('--panel'), glow: v('--lamp-soft'), dark: v('--lamp-ink') } }
@@ -37,7 +37,7 @@ function draw() {
   g.font = '500 13.5px "Overused Grotesk", sans-serif'
   g.textBaseline = 'middle'
   g.lineWidth = 1
-  for (const p of ticks(lo * k, hi * k)) { const y = Math.round(Y(p / k)) + 0.5; g.strokeStyle = C.line; g.beginPath(); g.moveTo(0, y); g.lineTo(W - AXIS, y); g.stroke(); g.fillStyle = C.soft; g.textAlign = 'left'; g.fillText(cap ? money(p) : price(p), W - AXIS + 9, y) }
+  for (const p of ticks(lo * k, hi * k)) { const y = Math.round(Y(p / k)) + 0.5; g.strokeStyle = C.line; g.beginPath(); g.moveTo(0, y); g.lineTo(W - AXIS, y); g.stroke(); if (Math.abs(y - Y(rows[rows.length - 1][4])) < 17) continue; g.fillStyle = C.soft; g.textAlign = 'left'; g.fillText(cap ? money(p) : price(p), W - AXIS + 9, y) }
   // time along the bottom, as many as fit
   const every = Math.max(1, Math.ceil(92 / wide))
   g.textAlign = 'center'; g.fillStyle = C.soft

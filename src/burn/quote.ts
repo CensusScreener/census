@@ -85,7 +85,9 @@ async function dry(o: Order, value: bigint, sender: string): Promise<{ burned: b
   const raw = await rpc.call<`0x${string}`>('eth_call', [tx, 'latest', purse])
   const [, burned] = decodeFunctionResult({ abi, functionName: 'burn', data: raw }) as unknown as [bigint, bigint]
   const gas = await rpc.call<string>('eth_estimateGas', [tx, 'latest', purse]).then(g => BigInt(g), () => 900_000n)
-  return { burned, gas: (gas * 13n) / 10n }
+  // The burn that happens to fill the curve needs about twice the gas of the one before it, and nobody knows beforehand which one that is.
+  // Gas that is not used is not paid, so there is always enough for it.
+  return { burned, gas: gas > 1_000_000n ? (gas * 3n) / 2n : 1_500_000n }
 }
 
 export async function prepare(t: Token, d: { kind: KindName; sender: string; ref: string; amount?: string; payer?: string; refundTo?: string; exact?: boolean }): Promise<Prepared> {

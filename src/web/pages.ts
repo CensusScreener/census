@@ -131,7 +131,7 @@ route('GET', '/search', 'page', async a => {
   } else if (q) {
     list = search(q, c?.id, 60)
     // a second look outside when our own books know little about it, for as long as somebody is willing to wait
-    if (list.length < 5) { await Promise.race([searchPools(q, c).catch(() => []), new Promise(r => setTimeout(r, 6000))]); list = search(q, c?.id, 60) }
+    if (list.length < 5) { await Promise.race([searchPools(q, c).catch(() => []), new Promise(r => setTimeout(r, list.length ? 1500 : 5000))]); list = search(q, c?.id, 60) }
   }
   return shell({
     title: q ? `${q} | Census` : 'Search | Census', path: '/search', quiet: true,

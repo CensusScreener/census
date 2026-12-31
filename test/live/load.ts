@@ -16,7 +16,7 @@ for (const p of ['/', '/board', '/board?tab=new', '/search?q=dog', local[0]?.url
 }
 
 console.log(`${visitors} visitors for ${seconds} seconds, each with a live stream, opening something about every 3 seconds`)
-const times: number[] = [], codes = new Map<number | string, number>(), end = Date.now() + seconds * 1000, streams = new AbortController()
+const times: number[] = [], charts: number[] = [], codes = new Map<number | string, number>(), end = Date.now() + seconds * 1000, streams = new AbortController()
 let news = 0, open = 0
 await Promise.all(Array.from({ length: visitors }, async (_, n) => {
   await new Promise(r => setTimeout(r, Math.random() * 3000))
@@ -24,12 +24,13 @@ await Promise.all(Array.from({ length: visitors }, async (_, n) => {
   void get('/live?ids=' + ids, 1000 + n, { signal: streams.signal }).then(async r => { open++; for await (const c of r.body as any) news += c.length }).catch(() => {})
   while (Date.now() < end) {
     const t = pick(local.length ? local : tokens), at = pick(['/board', '/board', '/board?tab=new', '/', `/t/${t.chain}/${t.address}`, `/t/${t.chain}/${t.address}`, `/api/v1/tokens/${t.chain}/${t.address}/candles?step=60`, '/search?q=' + t.symbol.slice(0, 3)]), a = performance.now()
-    try { const r = await get(at, 1000 + n, { signal: AbortSignal.timeout(15_000) }); await r.arrayBuffer(); times.push(performance.now() - a); codes.set(r.status, (codes.get(r.status) ?? 0) + 1) } catch (e) { codes.set((e as Error).name, (codes.get((e as Error).name) ?? 0) + 1) }
+    try { const r = await get(at, 1000 + n, { signal: AbortSignal.timeout(15_000) }); await r.arrayBuffer(); (/candles|search/.test(at) ? charts : times).push(performance.now() - a); codes.set(r.status, (codes.get(r.status) ?? 0) + 1) } catch (e) { codes.set((e as Error).name, (codes.get((e as Error).name) ?? 0) + 1) }
     await new Promise(r => setTimeout(r, 1500 + Math.random() * 3000))
   }
 }))
 const h = (await (await get('/health', 1)).json()) as any
 console.log(`  ${times.length} pages, ${(times.length / seconds).toFixed(0)} a second. middle ${pct(times, 0.5).toFixed(0)}, 95 of 100 under ${pct(times, 0.95).toFixed(0)}, slowest ${pct(times, 1).toFixed(0)}`)
+console.log(`  ${charts.length} charts and searches, some of them asked from a public source first. middle ${pct(charts, 0.5).toFixed(0)}, 95 of 100 under ${pct(charts, 0.95).toFixed(0)}`)
 console.log('  answers', Object.fromEntries(codes), 'streams', open, 'news', Math.round(news / 1024), 'kB')
 console.log('  memory', h.memory_mb, 'MB, behind', h.chains.map((c: any) => `${c.chain} ${c.seconds_behind}`).join(', '))
 streams.abort()

@@ -28,7 +28,7 @@ const chain = defineChain({ id: 196, name: 'local copy', nativeCurrency: { name:
 const pub = createPublicClient({ chain, transport: http(node, { timeout: 60_000 }), pollingInterval: 300 })
 const from = (account: PrivateKeyAccount) => createWalletClient({ account, chain, transport: http(node, { timeout: 60_000 }) })
 const rpc = (method: string, params: unknown[]) => pub.request({ method, params } as any) as Promise<any>
-const mined = async (hash: Hex) => { const r = await pub.waitForTransactionReceipt({ hash }); assert.equal(r.status, 'success', hash); return r }
+const mined = async (hash: Hex) => { const r = await pub.waitForTransactionReceipt({ hash }); if (r.status !== 'success') { const t = await pub.getTransaction({ hash }); throw new Error(`${hash} failed, ${r.gasUsed} of ${t.gas} gas used`) } return r }
 
 const PORTAL = '0xb30D8c4216E1f21F27444D2FfAee3ad577808678', TAX_IMPL = '0x777782e7EbB89802E2379E5fFcF7336538f43333', DEAD = '0x000000000000000000000000000000000000dEaD', ZERO = '0x0000000000000000000000000000000000000000'
 const flap = parseAbi([
@@ -39,7 +39,7 @@ const flap = parseAbi([
 ])
 const erc = parseAbi(['function balanceOf(address) view returns (uint256)', 'function approve(address,uint256) returns (bool)', 'function totalSupply() view returns (uint256)'])
 const holdsOf = (coin: Hex, w: string) => pub.readContract({ address: coin, abi: erc, functionName: 'balanceOf', args: [w as Hex] })
-const buy = async (who: PrivateKeyAccount, coin: Hex, okb: string) => mined(await from(who).writeContract({ address: PORTAL, abi: flap, functionName: 'swapExactInput', args: [{ inputToken: ZERO, outputToken: coin, inputAmount: parseEther(okb), minOutputAmount: 0n, permitData: '0x' }], value: parseEther(okb) }))
+const buy = async (who: PrivateKeyAccount, coin: Hex, okb: string) => mined(await from(who).writeContract({ address: PORTAL, abi: flap, functionName: 'swapExactInput', args: [{ inputToken: ZERO, outputToken: coin, inputAmount: parseEther(okb), minOutputAmount: 0n, permitData: '0x' }], value: parseEther(okb), gas: 6_000_000n }))
 async function sellAll(who: PrivateKeyAccount, coin: Hex) {
   const n = await holdsOf(coin, who.address)
   await mined(await from(who).writeContract({ address: coin, abi: erc, functionName: 'approve', args: [PORTAL, n] }))

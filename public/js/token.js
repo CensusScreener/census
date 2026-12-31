@@ -29,7 +29,7 @@ const look = again => ask(`/part/checks/${path}`).then(r => {
   const have = $('.runs')
   if (r.runs) { const x = make('div'); x.innerHTML = r.runs; have ? have.replaceWith(x.firstElementChild) : $('.tok').after(x.firstElementChild) }
 }).catch(e => { const p = $('.ck__at'); if (p) p.textContent = e.message })
-look(4)
+look(t.api ? 12 : 4)
 
 // ------------------------------------------------------------ trades
 const list = $('#tradelist')
