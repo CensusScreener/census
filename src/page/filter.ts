@@ -35,7 +35,7 @@ export function readText(text: string): Verdict {
   if (LINK.test(raw)) return no('link', 'Please leave out links.')
   if (HANDLE.test(raw)) return no('link', 'Please leave out invitations to other chats.')
   const l = [...raw].filter(c => ALPHA.test(c))
-  if (l.length < 3 || /(.)\1{9,}/u.test(raw)) return no('noise', 'Please write it out in words.')
+  if (l.length < 3 || /([^\d\s])\1{9,}/u.test(raw)) return no('noise', 'Please write it out in words.')
   return { ok: true }
 }
 

@@ -3,7 +3,7 @@
 // Burned and put into a contract is not sold either.
 import { db } from '../db.ts'
 import { config } from '../config.ts'
-import { bps } from '../util/num.ts'
+import { bps, now } from '../util/num.ts'
 import { isGone } from '../chain/logs.ts'
 import type { Token } from '../market/store.ts'
 import { plumbing } from './ledger.ts'
@@ -51,7 +51,7 @@ export function setCreator(t: Token, wallet: string, found: string, tx: string |
   db.run('UPDATE tokens SET creator=? WHERE id=?', wallet, t.id)
   addDevWallet(t.id, wallet, found, tx, 0, at)
   const held = ledgerHeld(t.id)
-  if (held > 0n) db.run('UPDATE devs SET held=?, peak=? WHERE token=?', held.toString(), held.toString(), t.id)
+  recount(t, held)
 }
 
 export function ledgerHeld(token: number): bigint {
@@ -107,8 +107,8 @@ export function recount(t: Token, held: bigint) {
   const peak = held > BigInt(d.peak) ? held : BigInt(d.peak)
   const unclear = sum.moved + sum.given + sum.open
   const state = stateOf({ peak, held, sold: sum.sold, burned: sum.burned, locked: sum.contract, unclear, supply: BigInt(t.supply) })
-  db.run('UPDATE devs SET held=?,peak=?,sold=?,burned=?,locked=?,unclear=?,since=CASE WHEN state=? THEN since ELSE unixepoch() END,state=? WHERE token=?',
-    held.toString(), peak.toString(), sum.sold.toString(), sum.burned.toString(), sum.contract.toString(), unclear.toString(), state, state, t.id)
+  db.run('UPDATE devs SET held=?,peak=?,sold=?,burned=?,locked=?,unclear=?,since=CASE WHEN state=? THEN since ELSE ? END,state=? WHERE token=?',
+    held.toString(), peak.toString(), sum.sold.toString(), sum.burned.toString(), sum.contract.toString(), unclear.toString(), state, now(), state, t.id)
 }
 
 /**

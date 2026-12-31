@@ -92,9 +92,10 @@ export function ago(seconds: number, now = Date.now() / 1000): string {
 }
 
 export function span(seconds: number): string {
-  if (seconds < 3600) return Math.max(1, Math.round(seconds / 60)) + ' minutes'
-  if (seconds < 172800) return Math.round(seconds / 3600) + ' hours'
-  return Math.round(seconds / 86400) + ' days'
+  const say = (n: number, one: string) => n + ' ' + one + (n === 1 ? '' : 's')
+  if (seconds < 3570) return say(Math.max(1, Math.round(seconds / 60)), 'minute')
+  if (seconds < 172800) return say(Math.round(seconds / 3600), 'hour')
+  return say(Math.round(seconds / 86400), 'day')
 }
 
 export function when(seconds: number): string {
