@@ -1,0 +1,590 @@
+{
+  "site": {
+    "name": "Census",
+    "origin": "",
+    "github": "",
+    "x": ""
+  },
+  "coin": {
+    "symbol": "CENSUS",
+    "chain": 196,
+    "address": "",
+    "buyUrl": "",
+    "burners": []
+  },
+  "prices": {
+    "pageOkb": "1",
+    "questionOkb": "0.02",
+    "callOkb": "0.02",
+    "minPartOkb": "0.01",
+    "slippageBps": 300,
+    "deadlineSeconds": 600
+  },
+  "flap": {
+    "portal": "0xb30d8c4216e1f21f27444d2ffaee3ad577808678",
+    "wokb": "0xe538905cf8410324e03a5a23c1c177a474d59b2b",
+    "dead": "0x000000000000000000000000000000000000dead"
+  },
+  "board": {
+    "pageSize": 50,
+    "minLiquidityTrendingUsd": 1000,
+    "minTradersTrending": 5,
+    "minLiquidityTopUsd": 10000,
+    "maxVolumeToLiquidity": 200
+  },
+  "takeover": {
+    "meaningfulBps": 50,
+    "emptyShareOfPeakBps": 200,
+    "emptySupplyBps": 5,
+    "soldShareBps": 8000,
+    "confirmSeconds": 3600,
+    "followDepth": 3,
+    "followMinShareBps": 100,
+    "checkEverySeconds": 300
+  },
+  "vote": {
+    "hours": 72,
+    "standHours": 48,
+    "minWallets": 10,
+    "minWalletsForWinner": 5,
+    "capSupplyBps": 100,
+    "minWeightBps": 1,
+    "retryDays": 7,
+    "recallDays": 30,
+    "recallWallets": 10,
+    "heldHoursBefore": 24
+  },
+  "proposal": {
+    "hours": 24,
+    "minWallets": 5
+  },
+  "ask": {
+    "minLength": 10,
+    "maxLength": 280,
+    "maxAnswerLength": 1000
+  },
+  "calls": {
+    "minLiquidityUsd": 5000,
+    "minAgeMinutes": 60,
+    "minHolders": 30,
+    "sameTokenHours": 24,
+    "measureHours": [
+      24,
+      168
+    ],
+    "capResultPct": 300,
+    "rankMinCalls": 5,
+    "rankMinTokens": 3,
+    "rankShrink": 5,
+    "minLiquidityLeftBps": 5000
+  },
+  "reports": {
+    "hideAfterWallets": 3,
+    "reviewHours": 72
+  },
+  "content": {
+    "nameMax": 60,
+    "textMax": 600,
+    "linksMax": 6,
+    "logoPx": 256,
+    "bannerWidth": 1200,
+    "bannerHeight": 400,
+    "uploadMaxBytes": 3000000
+  },
+  "keep": {
+    "tradesPerToken": 300,
+    "minuteCandleHours": 48,
+    "hourCandleDays": 400,
+    "quietTokenDays": 14
+  },
+  "limits": {
+    "pagePerMinute": 240,
+    "apiPerMinute": 120,
+    "writePerMinute": 20,
+    "streamsPerVisitor": 6
+  },
+  "relay": {
+    "url": "https://api.relay.link",
+    "solana": 792703809
+  },
+  "chains": [
+    {
+      "id": 196,
+      "slug": "xlayer",
+      "name": "X Layer",
+      "native": "OKB",
+      "wrapped": "0xe538905cf8410324e03a5a23c1c177a474d59b2b",
+      "mode": "node",
+      "blockMs": 1000,
+      "span": 100,
+      "backfillHours": 24,
+      "transfers": true,
+      "archive": true,
+      "rpc": [
+        {
+          "url": "https://rpc.xlayer.tech",
+          "rps": 30,
+          "batch": 10,
+          "logs": true,
+          "old": true
+        },
+        {
+          "url": "https://xlayerrpc.okx.com",
+          "rps": 30,
+          "batch": 10,
+          "logs": true,
+          "old": true
+        },
+        {
+          "url": "https://xlayer.drpc.org",
+          "rps": 8,
+          "batch": 3,
+          "logs": true,
+          "old": true
+        }
+      ],
+      "explorer": "https://www.oklink.com/x-layer",
+      "explorerTx": "/tx/",
+      "explorerAddress": "/address/",
+      "trade": "https://app.uniswap.org/swap?chain=xlayer&outputCurrency=",
+      "gecko": "x-layer",
+      "stables": [
+        "0xb6ceceab302e2e4948951ee7843fc24e92933061",
+        "0x779ded0c9e1022225f8e0630b35a9b54be713736",
+        "0x4ae46a509f6b1d9056937ba4500cb143933d2dc8",
+        "0x1e4a5963abfd975d8c9021ce480b42188849d41d",
+        "0x74b7f16337b8972027f6196a17a631ac6de26d22"
+      ],
+      "v4": {
+        "manager": "0x360e68faccca8ca495c1b759fd9eee466db9fb32",
+        "positions": "0xcf1eafc6928dc385a342e7c6491d371d2871458b",
+        "stateView": "0x76fd297e2d437cd7f76d50f01afe6160f86e9990"
+      },
+      "launchpads": {
+        "flap": {
+          "portal": "0xb30d8c4216e1f21f27444d2ffaee3ad577808678"
+        },
+        "xeno": {
+          "factory": "0xd8661274b6b7e4c576a18cbd797f7727d73608e4",
+          "hook": "0xe6962a9523ae386c231b195892f0c6cd478ae8ec"
+        }
+      },
+      "lag": 1,
+      "parallel": 8,
+      "nativePrice": {
+        "kind": "v3",
+        "address": "0x9f73888fb725a3409548bc8d2e42365ac063e148"
+      },
+      "factories": [
+        {
+          "address": "0x4b2ab38dbf28d31d467aa8993f6c2585981d6804",
+          "kind": "v3",
+          "name": "Uniswap V3"
+        },
+        {
+          "address": "0xdf38f24fe153761634be942f9d859f3dba857e95",
+          "kind": "v2",
+          "name": "Uniswap V2"
+        },
+        {
+          "address": "0x630db8e822805c82ca40a54dae02dd5ac31f7fcf",
+          "kind": "v2",
+          "name": "PotatoSwap V2"
+        },
+        {
+          "address": "0x2ccadb1e437aa9cdc741574bda154686b1f04c09",
+          "kind": "v2",
+          "name": "DYORSwap V2"
+        },
+        {
+          "address": "0x3cea59ae7cd3c1bea32ccc80f68dd47576662c90",
+          "kind": "v3",
+          "name": "PotatoSwap V3"
+        },
+        {
+          "address": "0xa1415fae79c4b196d087f02b8ad5a622b8a827e5",
+          "kind": "v3",
+          "name": "V3 pool"
+        },
+        {
+          "address": "0xa38498983e7b31de851e36090bc9d1d8fb96be5e",
+          "kind": "v2",
+          "name": "RevoSwap V2"
+        }
+      ]
+    },
+    {
+      "id": 792703809,
+      "slug": "solana",
+      "name": "Solana",
+      "native": "SOL",
+      "wrapped": "So11111111111111111111111111111111111111112",
+      "mode": "api",
+      "rpc": [
+        {
+          "url": "https://api.mainnet-beta.solana.com",
+          "rps": 5,
+          "batch": 10,
+          "logs": true,
+          "old": true
+        },
+        {
+          "url": "https://solana-rpc.publicnode.com",
+          "rps": 10,
+          "batch": 10,
+          "logs": true,
+          "old": true
+        }
+      ],
+      "ws": [
+        "wss://api.mainnet-beta.solana.com",
+        "wss://solana-rpc.publicnode.com"
+      ],
+      "explorer": "https://solscan.io",
+      "explorerTx": "/tx/",
+      "explorerAddress": "/account/",
+      "trade": "https://jup.ag/swap/SOL-",
+      "gecko": "solana",
+      "stables": [
+        "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "Es9vMFrzaCERmJfrF4H2FYD4KCoNkY11McCe8BenwNYB"
+      ],
+      "launchpads": {
+        "pump": {
+          "program": "6EF8rrecthR5Dkzon8Nwu78hRvfCKubJ14M5uBEwF6P",
+          "mintAuthority": "TSLvdd1pWpHVjahSpsvCXUbgwsL3JAcvokwaKt1eokM"
+        }
+      }
+    },
+    {
+      "id": 4663,
+      "slug": "robinhood",
+      "name": "Robinhood Chain",
+      "native": "ETH",
+      "wrapped": "0x0bd7d308f8e1639fab988df18a8011f41eacad73",
+      "mode": "node",
+      "blockMs": 100,
+      "span": 500,
+      "backfillHours": 24,
+      "transfers": true,
+      "archive": true,
+      "rpc": [
+        {
+          "url": "https://rpc.mainnet.chain.robinhood.com",
+          "rps": 12,
+          "batch": 10,
+          "logs": true,
+          "old": false
+        },
+        {
+          "url": "https://robinhood.drpc.org",
+          "rps": 4,
+          "batch": 3,
+          "logs": false,
+          "old": true
+        }
+      ],
+      "explorer": "https://robinhoodchain.blockscout.com",
+      "explorerTx": "/tx/",
+      "explorerAddress": "/address/",
+      "trade": "https://app.uniswap.org/swap?chain=robinhood&outputCurrency=",
+      "gecko": "robinhood",
+      "stables": [
+        "0x5fc5360d0400a0fd4f2af552add042d716f1d168"
+      ],
+      "lag": 5,
+      "parallel": 4,
+      "nativePrice": {
+        "kind": "v3",
+        "address": "0x52e65b17fb6e5ba00ed806f37afcd2daa50271ca"
+      },
+      "factories": [
+        {
+          "address": "0x1f7d7550b1b028f7571e69a784071f0205fd2efa",
+          "kind": "v3",
+          "name": "Uniswap V3"
+        },
+        {
+          "address": "0xc63d7338c178e805c544b8f897066bd3bbcbe136",
+          "kind": "v3",
+          "name": "Aerodrome Slipstream"
+        },
+        {
+          "address": "0xe0c4ceb92d08ca985bb70fe0a22feb121a9854a8",
+          "kind": "v3",
+          "name": "Ramses V3"
+        },
+        {
+          "address": "0x8bceaa40b9acdfaedf85adf4ff01f5ad6517937f",
+          "kind": "v2",
+          "name": "Uniswap V2"
+        },
+        {
+          "address": "0x1ac9db4a2608ba45d6127b1737949b51bb54b7f3",
+          "kind": "v3",
+          "name": "V3 pool"
+        },
+        {
+          "address": "0xece6ecd61177336ea6fb9b17937ac439d85ee20b",
+          "kind": "v3",
+          "name": "V3 pool"
+        },
+        {
+          "address": "0x0bfbcf9fa4f9c56b0f40a671ad40e0805a091865",
+          "kind": "v3",
+          "name": "PancakeSwap V3"
+        }
+      ],
+      "v4": {
+        "manager": "0x8366a39cc670b4001a1121b8f6a443a643e40951",
+        "positions": "0x58daec3116aae6d93017baaea7749052e8a04fa7",
+        "stateView": "0xf3334192d15450cdd385c8b70e03f9a6bd9e673b"
+      },
+      "launchpads": {
+        "flap": {
+          "portal": "0x26605f322f7ff986f381bb9a6e3f5dab0beaeb09"
+        }
+      }
+    },
+    {
+      "id": 1,
+      "slug": "ethereum",
+      "name": "Ethereum",
+      "native": "ETH",
+      "wrapped": "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
+      "mode": "node",
+      "blockMs": 12000,
+      "span": 50,
+      "backfillHours": 24,
+      "transfers": false,
+      "archive": true,
+      "rpc": [
+        {
+          "url": "https://rpc.mevblocker.io",
+          "rps": 10,
+          "batch": 10,
+          "logs": true,
+          "old": true
+        },
+        {
+          "url": "https://rpc.flashbots.net",
+          "rps": 5,
+          "batch": 1,
+          "logs": true,
+          "old": false
+        },
+        {
+          "url": "https://ethereum-rpc.publicnode.com",
+          "rps": 15,
+          "batch": 10,
+          "logs": false,
+          "old": false
+        },
+        {
+          "url": "https://eth-mainnet.public.blastapi.io",
+          "rps": 10,
+          "batch": 10,
+          "logs": false,
+          "old": true
+        }
+      ],
+      "explorer": "https://etherscan.io",
+      "explorerTx": "/tx/",
+      "explorerAddress": "/address/",
+      "trade": "https://app.uniswap.org/swap?chain=mainnet&outputCurrency=",
+      "gecko": "eth",
+      "stables": [
+        "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "0xdac17f958d2ee523a2206206994597c13d831ec7",
+        "0x6b175474e89094c44da98b954eedeac495271d0f"
+      ],
+      "lag": 2,
+      "parallel": 3,
+      "nativePrice": {
+        "kind": "feed",
+        "address": "0x5f4ec3df9cbd43714fe2740f5e3616155c5b8419"
+      },
+      "factories": [
+        {
+          "address": "0x1f98431c8ad98523631ae4a59f267346ea31f984",
+          "kind": "v3",
+          "name": "Uniswap V3"
+        },
+        {
+          "address": "0x5c69bee701ef814a2b6a3edd4b1652cb9cc5aa6f",
+          "kind": "v2",
+          "name": "Uniswap V2"
+        },
+        {
+          "address": "0xf4fd2e6c5b60c5b365cd1b96dd6245e6d60414c2",
+          "kind": "v3",
+          "name": "V3 pool"
+        },
+        {
+          "address": "0x0bfbcf9fa4f9c56b0f40a671ad40e0805a091865",
+          "kind": "v3",
+          "name": "PancakeSwap V3"
+        },
+        {
+          "address": "0xc0aee478e3658e2610c5f7a4a2e1777ce9e4f2ac",
+          "kind": "v2",
+          "name": "SushiSwap V2"
+        }
+      ],
+      "v4": {
+        "manager": "0x000000000004444c5dc75cb358380d2e3de08a90",
+        "positions": "0xbd216513d74c8cf14cf4747e6aaa6420ff64ee9e",
+        "stateView": "0x7ffe42c4a5deea5b0fec41c94c136cf115597227"
+      }
+    },
+    {
+      "id": 8453,
+      "slug": "base",
+      "name": "Base",
+      "native": "ETH",
+      "wrapped": "0x4200000000000000000000000000000000000006",
+      "mode": "node",
+      "blockMs": 2000,
+      "span": 100,
+      "backfillHours": 6,
+      "transfers": false,
+      "archive": true,
+      "rpc": [
+        {
+          "url": "https://base.gateway.tenderly.co",
+          "rps": 5,
+          "batch": 1,
+          "logs": true,
+          "old": true
+        },
+        {
+          "url": "https://base.public.blockpi.network/v1/rpc/public",
+          "rps": 5,
+          "batch": 1,
+          "logs": true,
+          "old": true
+        },
+        {
+          "url": "https://base-rpc.publicnode.com",
+          "rps": 15,
+          "batch": 10,
+          "logs": false,
+          "old": true
+        },
+        {
+          "url": "https://mainnet.base.org",
+          "rps": 5,
+          "batch": 10,
+          "logs": false,
+          "old": true
+        },
+        {
+          "url": "https://base-mainnet.public.blastapi.io",
+          "rps": 10,
+          "batch": 10,
+          "logs": false,
+          "old": true
+        }
+      ],
+      "explorer": "https://basescan.org",
+      "explorerTx": "/tx/",
+      "explorerAddress": "/address/",
+      "trade": "https://app.uniswap.org/swap?chain=base&outputCurrency=",
+      "gecko": "base",
+      "stables": [
+        "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+        "0xfde4c96c8593536e31f229ea8f37b2ada2699bb2"
+      ],
+      "lag": 2,
+      "parallel": 3,
+      "nativePrice": {
+        "kind": "feed",
+        "address": "0x71041dddad3595f9ced3dccfbe3d1f4b0a16bb70"
+      },
+      "factories": [
+        {
+          "address": "0x9cb220581b91b0c83223012fe69688b92ad07a76",
+          "kind": "v3",
+          "name": "V3 pool"
+        },
+        {
+          "address": "0x33128a8fc17869897dce68ed026d694621f6fdfd",
+          "kind": "v3",
+          "name": "Uniswap V3"
+        },
+        {
+          "address": "0x0bfbcf9fa4f9c56b0f40a671ad40e0805a091865",
+          "kind": "v3",
+          "name": "PancakeSwap V3"
+        },
+        {
+          "address": "0xf8f2eb4940cfe7d13603dddd87f123820fc061ef",
+          "kind": "v3",
+          "name": "Aerodrome Slipstream"
+        },
+        {
+          "address": "0x5e7bb104d84c7cb9b682aac2f3d509f5f406809a",
+          "kind": "v3",
+          "name": "Aerodrome Slipstream"
+        },
+        {
+          "address": "0x420dd381b31aef6683db6b902084cb0ffece40da",
+          "kind": "v2",
+          "name": "Aerodrome"
+        },
+        {
+          "address": "0x8909dc15e40173ff4699343b6eb8132c65e18ec6",
+          "kind": "v2",
+          "name": "Uniswap V2"
+        }
+      ],
+      "v4": {
+        "manager": "0x498581ff718922c3f8e6a244956af099b2652b2b",
+        "positions": "0x7c5f5a4bbd8fd63184577525326123b519429bdc",
+        "stateView": "0xa3c0c9b65bad0b08107aa264b0f3db444b867a71"
+      }
+    },
+    {
+      "id": 56,
+      "slug": "bnb",
+      "name": "BNB Chain",
+      "native": "BNB",
+      "wrapped": "0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
+      "mode": "api",
+      "blockMs": 450,
+      "archive": false,
+      "rpc": [
+        {
+          "url": "https://bsc-dataseed.bnbchain.org",
+          "rps": 10,
+          "batch": 10,
+          "logs": false,
+          "old": false
+        },
+        {
+          "url": "https://bsc-rpc.publicnode.com",
+          "rps": 10,
+          "batch": 10,
+          "logs": false,
+          "old": false
+        },
+        {
+          "url": "https://bsc-dataseed1.ninicoin.io",
+          "rps": 10,
+          "batch": 10,
+          "logs": false,
+          "old": false
+        }
+      ],
+      "explorer": "https://bscscan.com",
+      "explorerTx": "/tx/",
+      "explorerAddress": "/address/",
+      "trade": "https://pancakeswap.finance/swap?chain=bsc&outputCurrency=",
+      "gecko": "bsc",
+      "stables": [
+        "0x55d398326f99059ff775485246999027b3197955",
+        "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d"
+      ]
+    }
+  ]
+}

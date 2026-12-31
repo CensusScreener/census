@@ -1,0 +1,29 @@
+{
+  "name": "census",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A token screener for every chain where a token's full page is unlocked by burning $CENSUS.",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "test": "node --test --test-concurrency=4 'test/*.test.ts'",
+    "check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "jpeg-js": "0.4.4",
+    "pngjs": "7.0.0",
+    "viem": "2.58.18"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "playwright-core": "1.66.1",
+    "typescript": "5.9.3"
+  },
+  "overrides": {
+    "ws": "8.23.4"
+  }
+}
