@@ -65,7 +65,7 @@ export interface Config {
   reports: { hideAfterWallets: number; reviewHours: number }
   content: { nameMax: number; textMax: number; linksMax: number; logoPx: number; bannerWidth: number; bannerHeight: number; uploadMaxBytes: number }
   keep: { tradesPerToken: number; minuteCandleHours: number; hourCandleDays: number; quietTokenDays: number }
-  limits: { pagePerMinute: number; apiPerMinute: number; writePerMinute: number; streamsPerVisitor: number }
+  limits: { pagePerMinute: number; apiPerMinute: number; writePerMinute: number; streamsPerVisitor: number; sharePageMs: number }
   relay: { url: string; solana: number }
   chains: ChainConfig[]
 }

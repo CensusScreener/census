@@ -231,3 +231,20 @@ test('everything that cannot be read again from a chain comes back from the dail
   const second = run()
   assert.equal(second.status, 1); assert.match(second.stderr, /already has/)
 })
+
+test('a page many ask for at once is made once, and nobody sees one from before a change', async () => {
+  const { t } = await makeToken(), path = `/t/xlayer/${t.address}`
+  config.limits.sharePageMs = 60_000
+  try {
+    setToken(t, { name: 'Before' })
+    const all = await Promise.all(Array.from({ length: 20 }, () => get(path)))
+    assert.ok(all.every(r => r.status === 200 && r.text === all[0]!.text && r.text.includes('Before')))
+    setToken(t, { name: 'After' })
+    assert.ok((await get(path)).text.includes('Before'), 'it was not shared')
+    tellBurn({})
+    assert.ok((await get(path)).text.includes('After'), 'an old page after a change')
+    // answers that say no are never shared, and neither are different addresses
+    assert.equal((await get('/api/v1/tokens?list=nothing')).status, 400)
+    assert.notEqual((await get('/docs')).text, (await get('/terms')).text)
+  } finally { config.limits.sharePageMs = 0 }
+})

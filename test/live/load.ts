@@ -24,7 +24,7 @@ await Promise.all(Array.from({ length: visitors }, async (_, n) => {
   void get('/live?ids=' + ids, 1000 + n, { signal: streams.signal }).then(async r => { open++; for await (const c of r.body as any) news += c.length }).catch(() => {})
   while (Date.now() < end) {
     const t = pick(local.length ? local : tokens), at = pick(['/board', '/board', '/board?tab=new', '/', `/t/${t.chain}/${t.address}`, `/t/${t.chain}/${t.address}`, `/api/v1/tokens/${t.chain}/${t.address}/candles?step=60`, '/search?q=' + t.symbol.slice(0, 3)]), a = performance.now()
-    try { const r = await get(at, 1000 + n, { signal: AbortSignal.timeout(15_000) }); await r.arrayBuffer(); (/candles|search/.test(at) ? charts : times).push(performance.now() - a); codes.set(r.status, (codes.get(r.status) ?? 0) + 1) } catch (e) { codes.set((e as Error).name, (codes.get((e as Error).name) ?? 0) + 1) }
+    try { const r = await get(at, 1000 + n, { signal: AbortSignal.timeout(15_000) }); await r.arrayBuffer(); (/candles|search/.test(at) ? charts : times).push(performance.now() - a); codes.set(r.status, (codes.get(r.status) ?? 0) + 1) } catch (e) { const why = (e as any).cause?.code ?? (e as Error).name; codes.set(why, (codes.get(why) ?? 0) + 1) }
     await new Promise(r => setTimeout(r, 1500 + Math.random() * 3000))
   }
 }))

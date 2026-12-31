@@ -61,15 +61,24 @@ export const SECURE: Record<string, string> = {
 }
 const packable = (type: string) => /^(text\/|application\/(json|javascript|manifest)|image\/svg)/.test(type)
 
-async function send(req: IncomingMessage, res: ServerResponse, r: Exclude<Reply, string | void>) {
+// Pages and open answers are the same for everybody. While many ask for the same one, it is made and packed once and shared for a moment.
+type Packs = Map<string, Promise<Buffer>>
+interface Shared { until: number; reply: Promise<Exclude<Reply, string | void> | null>; packs: Packs }
+const shared = new Map<string, Shared>()
+/** Something was written: nobody gets a page from before it. */
+export const fresh = () => shared.clear()
+const same = (r: Exclude<Reply, string | void>) => (r.status ?? 200) === 200 && !!r.body && (r.type === undefined || !!r.cache?.startsWith('public'))
+const pack = (packs: Packs | undefined, how: string, make: () => Promise<Buffer>) => { let p = packs?.get(how); if (!p) { p = make(); packs?.set(how, p) } return p }
+
+async function send(req: IncomingMessage, res: ServerResponse, r: Exclude<Reply, string | void>, packs?: Packs) {
   const type = r.type ?? 'text/html; charset=utf-8'
   let body = typeof r.body === 'string' ? Buffer.from(r.body) : r.body ?? Buffer.alloc(0)
   const h: Record<string, string | number> = { ...SECURE, 'content-type': type, 'cache-control': r.cache ?? 'no-cache', ...r.headers }
   if (packable(type) && body.length > 900 && !h['content-encoding']) {
     const takes = String(req.headers['accept-encoding'] ?? '')
     h.vary = 'accept-encoding'
-    if (/\bbr\b/.test(takes)) { body = await br(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } }); h['content-encoding'] = 'br' }
-    else if (/\bgzip\b/.test(takes)) { body = await gz(body, { level: 5 }); h['content-encoding'] = 'gzip' }
+    if (/\bbr\b/.test(takes)) { const raw = body; body = await pack(packs, 'br', () => br(raw, { params: { [constants.BROTLI_PARAM_QUALITY]: 4 } })); h['content-encoding'] = 'br' }
+    else if (/\bgzip\b/.test(takes)) { const raw = body; body = await pack(packs, 'gzip', () => gz(raw, { level: 5 })); h['content-encoding'] = 'gzip' }
   }
   h['content-length'] = body.length
   res.writeHead(r.status ?? 200, h as any)
@@ -150,7 +159,21 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
       if (r.method !== a.method && !(r.method === 'GET' && a.method === 'HEAD')) { other = true; continue }
       if (!limits.take(a.who, r.kind, allowance[r.kind])) { count.refused++; throw new Refused('That was a lot at once. Please wait a moment and try again.', 429) }
       a.params = m.slice(1).map(x => { try { return decodeURIComponent(x) } catch { throw new Refused('Not found.', 404) } })
+      const ms = config.limits.sharePageMs
+      if (ms && r.method === 'GET' && (r.kind === 'page' || r.kind === 'api')) {
+        const k = `${req.headers.host} ${req.url}`, t = Date.now()
+        let x = shared.get(k)
+        if (!x || x.until < t) {
+          if (shared.size > 400) for (const [n, v] of shared) if (v.until < t || shared.size > 800) shared.delete(n)
+          const mine: Shared = x = { until: t + 30_000, packs: new Map(), reply: (async () => { const o = await r.run(a!); return typeof o === 'string' ? { body: o } : o ?? null })() }
+          shared.set(k, mine)
+          // the moment counts from when it is ready; what may not be shared, and what went wrong, is forgotten at once
+          mine.reply.then(o => { if (o && same(o)) mine.until = Date.now() + ms; else if (shared.get(k) === mine) shared.delete(k) }, () => { if (shared.get(k) === mine) shared.delete(k) })
+        }
+        return await send(req, res, (await x.reply) ?? { status: 204, body: '' }, x.packs)
+      }
       const out = await r.run(a)
+      if (r.method !== 'GET') fresh()
       if (res.headersSent || res.writableEnded) return
       return await send(req, res, typeof out === 'string' ? { body: out } : out ?? { status: 204, body: '' })
     }
@@ -171,5 +194,5 @@ export function serve(port: number, host?: string) {
   s.headersTimeout = 15_000
   s.keepAliveTimeout = 65_000
   s.maxHeadersCount = 100
-  return new Promise<typeof s>(done => s.listen(port, host, () => done(s)))
+  return new Promise<typeof s>(done => s.listen({ port, host, backlog: 4096 }, () => done(s)))
 }

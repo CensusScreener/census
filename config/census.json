@@ -102,7 +102,7 @@
     "pagePerMinute": 240,
     "apiPerMinute": 120,
     "writePerMinute": 20,
-    "streamsPerVisitor": 6
+    "streamsPerVisitor": 6, "sharePageMs": 2000
   },
   "relay": {
     "url": "https://api.relay.link",

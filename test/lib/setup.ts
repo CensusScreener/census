@@ -15,6 +15,7 @@ c.coin.address = COIN
 c.coin.burners = [{ address: BURNER, fromBlock: 1 }]
 if (!process.env.TEST_NO_COIN) c.site.origin = 'https://census.test'
 else { c.coin.address = ''; c.coin.burners = [] }
+c.limits.sharePageMs = 0 // tests change things behind the back of the site; the one about sharing turns it on
 for (const x of c.chains) { x.rpc = [{ url: `http://node.test/${x.slug}`, rps: 100000, batch: 100, logs: true, old: true }]; x.ws = [] }
 writeFileSync(join(dir, 'config.json'), JSON.stringify(c))
 process.env.CENSUS_CONFIG = join(dir, 'config.json')

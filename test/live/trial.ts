@@ -137,7 +137,7 @@ try {
   ok(`the burn contract deployed with scripts/deploy.ts, ${burner}. ${d.log().match(/about [\d.e-]+ OKB/)?.[0]}`)
 
   // ---------------------------------------------------------------- the site, with nothing changed but the config
-  const web = start('site', process.execPath, ['src/main.ts'], { CENSUS_CONFIG: at, DATA_DIR: dir, PORT: String(SITE), RPC_XLAYER: node, CENSUS_CHAINS: 'xlayer,base', CENSUS_BACKFILL_HOURS: '0.012' })
+  const web = start('site', process.execPath, ['src/main.ts'], { CENSUS_CONFIG: at, DATA_DIR: dir, PORT: String(SITE), TRUST_PROXY: '1', RPC_XLAYER: node, CENSUS_CHAINS: 'xlayer,base', CENSUS_BACKFILL_HOURS: '0.012' })
   const base = `/t/xlayer/${coin.toLowerCase()}`
   await until('the site', async () => (await get('/health')).status === 200, 30)
   await until('the coin on the board', async () => (await api(`/tokens/xlayer/${coin.toLowerCase()}`)).price_usd, 90)
@@ -268,7 +268,7 @@ try {
   await A.locator('#stand button').click()
   await until('the candidate', async () => (await get(base + '/vote')).body.includes('from its first block'), 45).catch(async e => { throw new Error(e.message + (await A.locator('#stand .say').textContent())) })
   const act = async (who: PrivateKeyAccount, action: string, data: object) => {
-    const post = async (path: string, body: object) => { const r = await fetch(site + path, { method: 'POST', headers: { 'content-type': 'application/json', origin: site }, body: JSON.stringify(body) }), j = await r.json() as any; if (!r.ok) throw new Error(j.error); return j }
+    const post = async (path: string, body: object) => { const r = await fetch(site + path, { method: 'POST', headers: { 'content-type': 'application/json', origin: site, 'x-forwarded-for': `10.9.0.${people.indexOf(who)}` }, body: JSON.stringify(body) }), j = await r.json() as any; if (!r.ok) throw new Error(j.error); return j }
     const m = await post('/act/message', { action, chain: 'xlayer', token: coin.toLowerCase(), wallet: who.address.toLowerCase(), data })
     return post('/act/send', { act: m.act, signature: await who.signMessage({ message: m.message }) })
   }
@@ -292,7 +292,7 @@ try {
   const sums = JSON.stringify([books.count, books.burned])
   web.p.kill('SIGTERM')
   await new Promise(r => web.p.on('exit', r))
-  start('site again', process.execPath, ['src/main.ts'], { CENSUS_CONFIG: at, DATA_DIR: dir, PORT: String(SITE), RPC_XLAYER: node, CENSUS_CHAINS: 'xlayer,base', CENSUS_BACKFILL_HOURS: '0.012' })
+  start('site again', process.execPath, ['src/main.ts'], { CENSUS_CONFIG: at, DATA_DIR: dir, PORT: String(SITE), TRUST_PROXY: '1', RPC_XLAYER: node, CENSUS_CHAINS: 'xlayer,base', CENSUS_BACKFILL_HOURS: '0.012' })
   await until('the site again', async () => (await get('/health')).status === 200, 30)
   await wait(4000)
   const b2 = await api('/burns')

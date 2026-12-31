@@ -4,7 +4,7 @@ import { config } from '../config.ts'
 import { db } from '../db.ts'
 import { Refused } from '../auth/messages.ts'
 import { tokenById } from '../market/store.ts'
-import { route } from './http.ts'
+import { fresh, route } from './http.ts'
 import { rowData, tradeData } from './data.ts'
 
 interface Ear { res: ServerResponse; who: string; ids: Set<number>; trades: number | null; last: { block: number; idx: number }; burns: boolean; page: string | null }
@@ -14,8 +14,8 @@ const pages = new Set<string>()
 let burnNews: unknown[] = []
 
 export const tell = (ids: number[]) => { for (const i of ids) changed.add(i) }
-export const tellPage = (chain: number, token: string) => { pages.add(chain + ':' + token) }
-export const tellBurn = (b: unknown) => { burnNews.push(b) }
+export const tellPage = (chain: number, token: string) => { pages.add(chain + ':' + token); fresh() }
+export const tellBurn = (b: unknown) => { burnNews.push(b); fresh() }
 export const listening = () => ears.size
 
 const write = (e: Ear, name: string, v: unknown) => {
