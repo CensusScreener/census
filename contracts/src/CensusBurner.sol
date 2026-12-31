@@ -75,6 +75,7 @@ contract CensusBurner {
         bytes32 ref; // hash of the question, or the id of a payment prepared on the site. Required for questions.
         bytes32 payer; // who is paying, if not the sender. Zero = the sender.
         address refundTo; // receives what is not spent. Zero = the sender.
+        bool exact; // refuse the burn instead of giving change, for people paying from another chain
         uint256 minOut; // least $CENSUS that must arrive at DEAD if all of msg.value is spent, scaled down when less is spent
         uint64 deadline; // unix seconds
     }
@@ -136,6 +137,7 @@ contract CensusBurner {
     error TransferFailed();
     error NotTradable();
     error UnexpectedOkb();
+    error ChangeRefused(uint256 change);
 
     // ---------------------------------------------------------------- setup
 
@@ -194,7 +196,10 @@ contract CensusBurner {
         if (burned == 0 || burned < wanted) revert TooLittle(burned, wanted);
 
         id = _record(o, page, payer, spent, burned);
-        if (msg.value > spent) _send(o.refundTo == address(0) ? msg.sender : o.refundTo, msg.value - spent);
+        if (msg.value > spent) {
+            if (o.exact) revert ChangeRefused(msg.value - spent);
+            _send(o.refundTo == address(0) ? msg.sender : o.refundTo, msg.value - spent);
+        }
         _entered = false;
     }
 

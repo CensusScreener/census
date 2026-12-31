@@ -10,7 +10,7 @@ contract Reenter is IHook {
     constructor(CensusBurner b_) { b = b_; }
     function onMove(address, address, uint256) external {
         ++tries;
-        try b.burn{value: 0.01 ether}(CensusBurner.Order(1, 196, bytes32(uint256(7)), 0, 0, address(0), 0, type(uint64).max)) { last = 0x11111111; }
+        try b.burn{value: 0.01 ether}(CensusBurner.Order(1, 196, bytes32(uint256(7)), 0, 0, address(0), false, 0, type(uint64).max)) { last = 0x11111111; }
         catch (bytes memory e) { last = bytes4(e); }
         try b.findPool() { findPoolToo = true; } catch {}
     }
@@ -168,6 +168,12 @@ contract CensusBurnerTest is Test {
         CensusBurner.Order memory o = order(1); o.payer = keccak256("solana wallet"); o.refundTo = alice; vm.recordLogs();
         uint256 a = alice.balance; vm.prank(bob); b.burn{value: 1.5 ether}(o); assertEq(alice.balance - a, 0.5 ether);
         Vm.Log[] memory l = vm.getRecordedLogs(); for (uint256 i; i < l.length; ++i) if (l[i].topics[0] == CensusBurner.Burned.selector) { (,,,, bytes32 payer,,) = abi.decode(l[i].data, (uint8, uint64, bytes32, bytes32, bytes32, uint256, uint256)); assertEq(payer, o.payer); assertEq(address(uint160(uint256(l[i].topics[3]))), bob); }
+    }
+
+    function test_exact_order_is_refused_whole_instead_of_giving_change() public {
+        vm.prank(alice); b.burn{value: 0.6 ether}(order(1)); CensusBurner.Order memory o = order(1); o.exact = true; uint256 x = bob.balance;
+        vm.prank(bob); vm.expectRevert(abi.encodeWithSelector(CensusBurner.ChangeRefused.selector, 0.1 ether)); b.burn{value: 0.5 ether}(o); assertEq(bob.balance, x);
+        vm.prank(bob); b.burn{value: 0.4 ether}(o); assertEq(b.missing(196, TOKEN), 0);
     }
 
     // ---- attacks
