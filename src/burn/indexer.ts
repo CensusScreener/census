@@ -59,7 +59,24 @@ export class BurnReader {
     }
   }
 
-  async step(): Promise<number> {
+  private busy: Promise<number> | null = null
+  /** One look at a time: the loop and a visitor who waits for a receipt share it. */
+  step(): Promise<number> { return (this.busy ??= this.look().finally(() => { this.busy = null })) }
+
+  /** What could not be finished because a chain was silent at that moment: pages paid in full that are not on, calls without a price. */
+  async mend(): Promise<void> {
+    for (const b of db.all<Burn>("SELECT b.* FROM burns b LEFT JOIN pages p ON p.chain=b.chain AND p.token=b.token WHERE b.kind=1 AND p.on_at IS NULL AND b.ts>unixepoch()-2592000 GROUP BY b.contract,b.chain,b.token")) {
+      if (!this.full(b)) continue
+      const t = await meetToken(b.chain, b.token).catch(() => null), last = db.get<Burn>('SELECT * FROM burns WHERE contract=? AND chain=? AND token=? AND kind=1 ORDER BY n DESC LIMIT 1', b.contract, b.chain, b.token)!
+      if (t && !pageOf(b.chain, b.token).on_at) { await turnOn(t, last.ts, last.tx); await maybeRelease(t).catch(() => {}); changed(b.chain, b.token) }
+    }
+    for (const b of db.all<Burn>("SELECT * FROM burns WHERE kind=3 AND ts>unixepoch()-86400 AND NOT EXISTS(SELECT 1 FROM calls WHERE ref=contract||':'||n)")) {
+      const t = await meetToken(b.chain, b.token).catch(() => null)
+      if (t) { bookCall(t, { ref: b.contract + ':' + b.n, caller: b.payer, tx: b.tx, block: b.block, at: b.ts }); changed(b.chain, b.token) }
+    }
+  }
+
+  private async look(): Promise<number> {
     const c = chainById.get(config.coin.chain)!
     let n = 0
     if (!config.coin.burners.length) return 0
@@ -111,9 +128,11 @@ export class BurnReader {
     if (row.kind === 1 && t) {
       const p = pageOf(chain, token)
       if (!p.on_at && this.full(row)) {
-        await turnOn(t, ts, row.tx)
-        // a page can be paid for a token whose developer is long gone
-        await maybeRelease(t).catch(() => {})
+        try {
+          await turnOn(t, ts, row.tx)
+          // a page can be paid for a token whose developer is long gone
+          await maybeRelease(t).catch(() => {})
+        } catch { /* mend() does it again */ }
       } else if (p.on_at) db.run('UPDATE pages SET label=? WHERE chain=? AND token=?', labelFor(t), chain, token)
     }
     changed(chain, token)

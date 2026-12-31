@@ -106,7 +106,7 @@ route('GET', '/t/:chain/:address/vote', 'page', async a => {
   const past = rounds(t.chain, t.address).slice(r?.state === 'open' ? 1 : 0), prop = openProposal(t.chain, t.address)
   const head = p.runner ? 'Run by holders' : r?.state === 'open' ? 'The holders are voting' : p.released_at ? 'Nobody runs this page' : 'Run by the developer'
   return shell({
-    title: `Who runs the page of ${nameOf(t)} | Census`, path: base + '/vote', card: `/card${base.slice(2)}.png`, scripts: ['sign', 'vote'],
+    title: `Who runs the page of ${nameOf(t)} | Census`, path: base + '/vote', card: `/card${base.slice(2)}.jpg`, scripts: ['sign', 'vote'],
     data: { token: { id: t.id, chain: chainById.get(t.chain)!.slug, chainId: t.chain, address: t.address, name: nameOf(t), symbol: t.symbol, solana: isSolana(t.chain), path: base } },
     body: html`<section class="page"><div class="wrap wrap--wide">${identity(t, 'Back to the token')}
   <div class="vote"><div class="vote__m"><header class="vote__h"><h1>${glyph(!!p.runner || !p.released_at)}${head}</h1><p>${sentence(t, p, r)}</p></header>
@@ -122,7 +122,7 @@ route('GET', '/t/:chain/:address/vote', 'page', async a => {
 })
 export function rulesList(): string {
   const v = config.vote, k = config.takeover
-  return html`<ul class="rules"><li>It opens when the developer has sold practically everything and ${span(k.confirmSeconds)} have passed.</li><li>What counts is what a wallet held at the block of the release and ${span(v.heldHoursBefore * 3600)} before it, whichever is less. Moving tokens gives no second vote.</li><li>No wallet counts for more than ${percent(v.capSupplyBps / 100)} of the supply.</li><li>Standing is open for ${span(v.standHours * 3600)}, voting for ${span(v.hours * 3600)}. Both are free signatures, no token leaves a wallet.</li><li>The winner needs more than half of the counted votes, ${v.minWalletsForWinner} wallets behind it, and ${v.minWallets} wallets have to vote in all.</li><li>Pools, contracts and the developer's wallets have no vote.</li><li>If nobody wins, the page stays readable without a runner, and holders can open the next vote after ${span(v.retryDays * 86400)}.</li></ul>`
+  return html`<ul class="rules"><li>It opens when the developer has sold practically everything and it has stayed that way for ${span(k.confirmSeconds)}.</li><li>What counts is what a wallet held at the block of the release and ${span(v.heldHoursBefore * 3600)} before it, whichever is less. Moving tokens gives no second vote.</li><li>No wallet counts for more than ${percent(v.capSupplyBps / 100)} of the supply.</li><li>Standing is open for ${span(v.standHours * 3600)}, voting for ${span(v.hours * 3600)}. Both are free signatures, no token leaves a wallet.</li><li>The winner needs more than half of the counted votes, ${v.minWalletsForWinner} wallets behind it, and ${v.minWallets} wallets have to vote in all.</li><li>Pools, contracts and the developer's wallets have no vote.</li><li>If nobody wins, the page stays readable without a runner, and holders can open the next vote after ${span(v.retryDays * 86400)}.</li></ul>`
 }
 function sentence(t: Token, p: ReturnType<typeof pageOf>, r?: Round): string {
   const d = devOf(t.id)

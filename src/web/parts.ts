@@ -33,7 +33,7 @@ export const receipt = (hash: string, name?: string) => `<a class="adr" href="/b
 
 export function spark(points: string | null, change: number | null, w = 112, h = 34): string {
   if (!points) return `<svg class="spark" viewBox="0 0 ${w} ${h}" aria-hidden="true"><path class="flat" d="M0 ${h / 2}H${w}"/></svg>`
-  const p = points.split(',').map(Number), d = p.map((v, i) => `${i ? 'L' : 'M'}${((i * w) / (p.length - 1)).toFixed(1)} ${(h - 3 - (v / 99) * (h - 6)).toFixed(1)}`).join('')
+  const p = points.replace('~', '').split(',').map(Number), d = p.map((v, i) => `${i ? 'L' : 'M'}${((i * w) / (p.length - 1)).toFixed(1)} ${(h - 3 - (v / 99) * (h - 6)).toFixed(1)}`).join('')
   return `<svg class="spark ${(change ?? 0) < 0 ? 'is-dn' : 'is-up'}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`
 }
 const age = (ts: number | null) => (ts ? ago(ts).replace(' ago', '') : '')

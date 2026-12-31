@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { db } from '../src/db.ts'
 import { chainBySlug, config, SOLANA } from '../src/config.ts'
-import { addPool, addToken, addTrade, averagePrice, flushCandles, getToken, priceAt, refreshStats, score, setToken, tokenById, type Token } from '../src/market/store.ts'
+import { addPool, addToken, addTrade, averagePrice, flushCandles, getToken, poolById, priceAt, refreshStats, score, setToken, tokenById, type Token } from '../src/market/store.ts'
 import { list, search, sameTicker, byAddress } from '../src/market/lists.ts'
 import { pruneSome } from '../src/market/prune.ts'
 import { takePools } from '../src/source/gecko.ts'
@@ -139,3 +139,13 @@ test('a Solana transaction is put together the way the chain reads it', () => {
   assert.ok(decode58(me))
 })
 void addPool; void give; void makeToken; void travel; void config
+
+test('what a list said about a pool gives way to what the pool says itself', () => {
+  const t = addToken({ chain: 196, address: '0x' + 'e7'.repeat(20), name: 'Late', symbol: 'LATE', source: 'api' }), key = '0x' + '07'.repeat(20)
+  const listed = addPool({ chain: 196, key, kind: 'api', dex: 'Listed', token: t.id, token0: t.address, token1: '0xusd', base0: 1, quote: '0xusd' })
+  const real = addPool({ chain: 196, key, kind: 'v3', dex: 'Uniswap V3', token: t.id, token0: '0xusd', token1: t.address, base0: 0, quote: '0xusd', fee: 500, spacing: 10 })
+  assert.equal(real.id, listed.id)
+  assert.equal(poolById(real.id)!.kind, 'v3')
+  assert.equal(poolById(real.id)!.base0, 0)
+  assert.equal(addPool({ chain: 196, key, kind: 'api', token0: t.address, base0: 1 }).kind, 'v3', 'and never the other way round')
+})

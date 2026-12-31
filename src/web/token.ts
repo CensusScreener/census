@@ -13,6 +13,7 @@ import { checksFor, saved, type Checks } from '../token/checks.ts'
 import { devFresh } from '../token/devscan.ts'
 import { biggest } from '../token/ledger.ts'
 import { priceOf } from '../burn/indexer.ts'
+import { fetchTrades } from '../source/gecko.ts'
 import { amount, bps, count, exact, money, now, percent, price, short, span, units, when } from '../util/num.ts'
 import { esc } from '../util/text.ts'
 import { json, route } from './http.ts'
@@ -124,16 +125,16 @@ route('GET', '/t/:chain/:address', 'page', async a => {
   const tabs: [string, string, string][] = [['trades', 'Trades', trades(t)], ['holders', 'Holders', holders(t)], ['questions', `Questions${counts.q ? ` ${counts.q}` : ''}`, asked(t)], ['calls', `Calls${counts.c ? ` ${counts.c}` : ''}`, called(t)], ['history', 'History', historyList(t)]]
   const name = nameOf(t)
   return shell({
-    title: `${name} (${t.symbol}) ${price(t.price)} on ${c.name} | Census`, path: base, card: `/card${base.slice(2)}.png`,
+    title: `${name} (${t.symbol}) ${price(t.price)} on ${c.name} | Census`, path: base, card: `/card${base.slice(2)}.jpg`,
     about: `${name} on ${c.name}: price ${price(t.price)}, market cap ${money(t.mcap)}, liquidity ${money(t.liquidity)}, ${t.holders ? count(t.holders) + ' holders, ' : ''}checks, and who runs its page.`,
     scripts: ['chart', 'token', 'sign', 'burn'],
-    data: { token: { id: t.id, chain: c.slug, chainId: t.chain, address: t.address, name, symbol: t.symbol, solana: isSolana(t.chain), price: t.price, path: base, api: t.source === 'api', created: t.created_at } },
+    data: { token: { id: t.id, chain: c.slug, chainId: t.chain, address: t.address, name, symbol: t.symbol, solana: isSolana(t.chain), price: t.price, cap: t.mcap, path: base, api: t.source === 'api', created: t.created_at } },
     body: html`${s?.content.banner ? `<div class="banner"><img src="/img/${s.content.banner}" alt=""></div>` : ''}
 <section class="page page--token${s?.content.banner ? ' has-banner' : ''}"><div class="wrap wrap--wide">
   <header class="tok">${pic(t, 'tok__pic', 84)}
     <div class="tok__n"><h1>${esc(name)}</h1><p><span>${esc(t.symbol)} on <a href="/board?chain=${c.slug}">${c.name}</a></span><button class="copy" type="button" data-copy="${t.address}">${ICON.copy}<span class="adr">${short(t.address)}</span></button><a class="ext" href="${esc(explorerAddress(t.chain, t.address))}" target="_blank" rel="noopener noreferrer">Explorer</a>${t.pad ? `<span class="from">Launched on ${PADS[t.pad] ?? t.pad}</span>` : ''}</p></div>
     <div class="tok__p"><b data-f="p">${price(t.price)}</b><span><small>1h</small><em data-f="h">${pct(t.ch1h)}</em><small>24h</small><em data-f="d">${pct(t.ch24h)}</em></span></div>
-    <div class="tok__a"><button class="btn btn--line btn--sm" type="button" data-watch="${t.id}" aria-pressed="false">${ICON.star}<span>Watch</span></button><button class="btn btn--line btn--sm" type="button" data-open="alert">${ICON.bell}<span>Alert</span></button><button class="btn btn--line btn--sm" type="button" data-share>${ICON.share}<span>Share</span></button><a class="btn btn--lamp btn--sm" href="${esc(trade)}"${outside(trade)} title="Opens ${host(trade)}">Trade</a></div>
+    <div class="tok__a"><button class="btn btn--line btn--sm" type="button" data-watch="${c.slug}:${t.address}" aria-pressed="false">${ICON.star}<span>Watch</span></button><button class="btn btn--line btn--sm" type="button" data-open="alert">${ICON.bell}<span>Alert</span></button><button class="btn btn--line btn--sm" type="button" data-share>${ICON.share}<span>Share</span></button><a class="btn btn--lamp btn--sm" href="${esc(trade)}"${outside(trade)} title="Opens ${host(trade)}">Trade</a></div>
   </header>
   ${runs(t, p)}${about(t)}
   ${same ? `<p class="same">${same === 1 ? 'One other token' : `${count(same)} other tokens`} on ${c.name} ${same === 1 ? 'uses' : 'use'} the ticker ${esc(t.symbol)}. <a href="/search?q=${encodeURIComponent(t.symbol)}&amp;chain=${c.slug}">Compare them</a></p>` : ''}
@@ -167,7 +168,14 @@ route('GET', '/part/checks/:chain/:address', 'api', async a => {
   const t = await findToken(a.params[0]!, a.params[1]!)
   await devFresh(t).catch(() => {})
   const c = await checksFor(t)
-  return json({ checks: checksList({ ...c, list: saved(t)?.list ?? c.list }), dev: devPanel(t), holders: holders(t), n: count(t.holders), runs: runs(t, pageOf(t.chain, t.address)) })
+  return json({ soon: !!c.soon, checks: checksList({ ...c, list: saved(t)?.list ?? c.list }), dev: devPanel(t), holders: holders(t), n: count(t.holders), runs: runs(t, pageOf(t.chain, t.address)) })
+})
+
+/** The last trades of a token that is not counted by ourselves, fetched when somebody looks. */
+route('GET', '/part/trades/:chain/:address', 'api', async a => {
+  const t = await findToken(a.params[0]!, a.params[1]!)
+  if (t.source === 'api') await fetchTrades(t).catch(() => {})
+  return json({ trades: trades(t) })
 })
 
 /** The whole signed text and the signature under an answer, so anybody can check it with any tool. */

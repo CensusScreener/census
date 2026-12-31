@@ -31,6 +31,8 @@ export class EvmReader {
   private wantStats = new Map<number, number>()
   private adopt: string[] = []
   private adopted = new Set<string>()
+  private adopting: Promise<void> | null = null
+  private dirty = false
   private retry = new Map<number, number>()
   private xenoPools = new Map<number, string>()
   private round = new Map<string, number>()
@@ -56,7 +58,9 @@ export class EvmReader {
         this.lastError = ''
         if (behind > this.chain.span) continue
       } catch (e) {
-        this.lastError = e instanceof Error ? e.message : String(e)
+        const why = e instanceof Error ? e.message : String(e)
+        if (why !== this.lastError) console.log(`${new Date().toISOString()} ${this.chain.slug}: ${why.slice(0, 200)}`)
+        this.lastError = why
         forget()
         await sleep(3000)
       }
@@ -179,6 +183,8 @@ export class EvmReader {
       else moves.set(l.transactionHash, [l])
     }
     this.round.clear()
+    // a count that broke off half way left numbers in memory that were never written
+    if (this.dirty) { forget(); this.dirty = false }
     const swapped = new Set<string>()
     for (const l of logs) {
       const t = l.topics[0]
@@ -240,7 +246,7 @@ export class EvmReader {
       }
       case topic.v4liquidity: {
         if (address !== c.v4?.manager) return
-        const p = getPool(c.id, l.topics[1]!)
+        const p = this.ours(l.topics[1]!)
         if (!p || !p.ticks) return
         const lower = Number(int(l.data, 0)), upper = Number(int(l.data, 1)), delta = int(l.data, 2), salt = '0x' + l.data.slice(2 + 192, 2 + 256)
         addTicks(p.id, lower, upper, delta)
@@ -269,7 +275,7 @@ export class EvmReader {
         if (address !== c.launchpads.flap?.portal) return
         const t = getToken(c.id, addrAt(l.data, 0))
         if (t) {
-          const next = getPool(c.id, addrAt(l.data, 1))
+          const next = this.ours(addrAt(l.data, 1))
           setToken(t, { pad_state: 'dex', pad_progress: 100, pool: next?.id ?? t.pool })
         }
         return
@@ -297,8 +303,11 @@ export class EvmReader {
     }
   }
 
+  /** A pool this reader has looked at itself. One that only stands in a list counts as not known yet. */
+  private ours(key: string): Pool | undefined { const p = getPool(this.chain.id, key); return p && p.kind !== 'api' ? p : undefined }
+
   private known(key: string): Pool | null {
-    const p = getPool(this.chain.id, key)
+    const p = this.ours(key)
     if (!p || !p.ok) return null
     if (p.token) return p
     // two coins without a dollar price of their own: one of them may have got one since
@@ -378,10 +387,10 @@ export class EvmReader {
       const a = l.address.toLowerCase(), t0 = l.topics[0]
       switch (t0) {
         case topic.v2swap: case topic.aeroSwap: case topic.v3swap: case topic.pancakeSwap:
-          if (!getPool(c.id, a) && !this.isSkipped(a)) unknown.set(a, l)
+          if (!this.ours(a) && !this.isSkipped(a)) unknown.set(a, l)
           break
         case topic.v4swap:
-          if (a === c.v4?.manager && !getPool(c.id, l.topics[1]!) && !this.isSkipped(l.topics[1]!)) unknown.set(l.topics[1]!, l)
+          if (a === c.v4?.manager && !this.ours(l.topics[1]!) && !this.isSkipped(l.topics[1]!)) unknown.set(l.topics[1]!, l)
           break
         case topic.v4init:
           if (a === c.v4?.manager) inits.push(l)
@@ -453,7 +462,7 @@ export class EvmReader {
     const found: Found[] = []
     const xenoIds = new Set(xeno.map(l => '0x' + l.data.slice(2, 66)))
     for (const l of inits) {
-      if (xenoIds.has(l.topics[1]!) || getPool(c.id, l.topics[1]!)) continue
+      if (xenoIds.has(l.topics[1]!) || this.ours(l.topics[1]!)) continue
       unknown.delete(l.topics[1]!)
       found.push({ key: l.topics[1]!, kind: 'v4', dex: 'Uniswap V4', t0: addr(l.topics[2]!), t1: addr(l.topics[3]!), fee: Number(word(l.data, 0)), spacing: Number(int(l.data, 1)), hooks: addrAt(l.data, 2), sqrt: Number(word(l.data, 3)), ticks: 1, made: num(l.blockNumber), madeTs: this.ts(l) })
     }
@@ -540,6 +549,8 @@ export class EvmReader {
         const own = side && getToken(c.id, side.own)
         const p = addPool({ chain: c.id, key: f.key, kind: f.kind, dex: f.dex, token: own ? own.id : null, token0: f.t0, token1: f.t1, base0: side ? (side.own === f.t0 ? 1 : 0) : null, quote: side?.quote ?? null, fee: f.fee, spacing: f.spacing, hooks: f.hooks && f.hooks !== ZERO ? f.hooks : null, sqrt: f.sqrt, ticks: f.ticks, created_at: f.madeTs, created_block: f.made })
         if (!own) continue
+        // from here on this token is counted by ourselves
+        if (own.source === 'api') { setToken(own, { source: 'chain', pool: p.id }); if (c.transfers && !own.ledger && !this.adopted.has(own.address)) { this.adopted.add(own.address); this.adopt.push(own.address) } }
         if (own.pool === null) setToken(own, { pool: p.id })
         if (f.pad) setToken(own, { pad: f.pad, pad_state: own.pad_state ?? 'curve', pool: p.id })
         this.wantLiquidity.add(p.id)
@@ -584,8 +595,11 @@ export class EvmReader {
         if (++n > 1500) break
       }
     })
-    if (!catchingUp) await this.adoptOne()
+    if (!catchingUp && !this.adopting) this.adopting = this.adoptOne().finally(() => { this.adopting = null })
   }
+
+  /** A pool paid in another token is worth at most what that token itself can be sold for. Else two coins could make each other rich. */
+  private sound(p: Pool, usd: number): number { return this.isBase(p.quote!) ? usd : Math.min(usd, getToken(this.chain.id, p.quote!)?.liquidity ?? 0) }
 
   /** Reads what is inside the pools that changed. */
   async refreshLiquidity(max: number) {
@@ -616,21 +630,21 @@ export class EvmReader {
         const x = r[i], q = this.quoteUsd(p.quote!), token = tokenById(p.token!)
         if (x === null || q === null || !token) return
         const one = 10 ** this.quoteDecimals(p.quote!)
-        if (p.kind === 'v2') setPool(p, { liquidity: 2 * (Number(p.base0 ? x[1] : x[0]) / one) * q, liquidity_at: t })
-        else if (p.kind === 'v3') setPool(p, { liquidity: 2 * (Number(x) / one) * q, liquidity_at: t })
+        if (p.kind === 'v2') setPool(p, { liquidity: this.sound(p, 2 * (Number(p.base0 ? x[1] : x[0]) / one) * q), liquidity_at: t })
+        else if (p.kind === 'v3') setPool(p, { liquidity: this.sound(p, 2 * (Number(x) / one) * q), liquidity_at: t })
         else if (p.kind === 'flap') {
-          setPool(p, { liquidity: 2 * (Number(x.reserve) / one) * q, liquidity_at: t })
+          setPool(p, { liquidity: this.sound(p, 2 * (Number(x.reserve) / one) * q), liquidity_at: t })
           const listed = Number(x.status) === 4, pool = String(x.pool).toLowerCase()
           setToken(token, { pad_progress: Number(x.progress) / 1e16, pad_state: listed ? 'dex' : 'curve' })
           if (listed) { const next = getPool(c.id, pool); if (next && token.pool !== next.id) setToken(token, { pool: next.id }) }
         } else {
           setToken(token, { pad_progress: x[4] ? 100 : Math.min(100, (Number(x[1]) / Math.max(1, Number(x[2]))) * 100), pad_state: x[4] ? 'dex' : 'curve' })
-          if (!p.ticks) setPool(p, { liquidity: 2 * (Number(x[1]) / one) * q, liquidity_at: t })
+          if (!p.ticks) setPool(p, { liquidity: this.sound(p, 2 * (Number(x[1]) / one) * q), liquidity_at: t })
         }
       })
       for (const p of due) if (p.kind === 'v4' && p.ticks && p.sqrt) {
         const q = this.quoteUsd(p.quote!)
-        if (q !== null) setPool(p, { liquidity: 2 * (quoteInside(p, p.sqrt, ticksOf(p.id)) / 10 ** this.quoteDecimals(p.quote!)) * q, liquidity_at: t, sqrt: p.sqrt })
+        if (q !== null) setPool(p, { liquidity: this.sound(p, 2 * (quoteInside(p, p.sqrt, ticksOf(p.id)) / 10 ** this.quoteDecimals(p.quote!)) * q), liquidity_at: t, sqrt: p.sqrt })
       }
       for (const id of new Set(due.map(p => p.token!))) this.choosePool(id)
     })
@@ -681,36 +695,46 @@ export class EvmReader {
     })
   }
 
-  /** Counts the holders of a token that was made up to three days before its pool. */
+  /** Counts the holders of a token that was made up to three days before its pool. Runs beside the reading of the chain, one token at a time. */
   async adoptOne() {
     const a = this.adopt.shift()
     if (!a) return
-    const t = getToken(this.chain.id, a)
+    const c = this.chain, t = getToken(c.id, a)
     if (!t || t.ledger) return
     try {
-      const back = Math.floor((3 * 86400_000) / this.chain.blockMs)
+      const [decimals, supply] = await this.rpc.read(['decimals', 'totalSupply'].map(functionName => ({ address: a, abi: erc20, functionName })))
+      if (decimals !== null && supply !== null) { setToken(t, { decimals: Number(decimals), supply: String(supply) }); this.wantStats.set(t.id, 0) }
+      const back = Math.floor((3 * 86400_000) / c.blockMs)
       const made = await this.rpc.madeAt(a, this.cursor || this.head, Math.max(0, this.cursor - back))
       if (made === null) return
-      const end = this.cursor
-      const spans: [number, number][] = []
-      for (let x = made; x <= end; x += this.chain.span) spans.push([x, Math.min(x + this.chain.span - 1, end)])
-      const got: Log[][] = new Array(spans.length)
-      let next = 0
-      await Promise.all(Array.from({ length: 6 }, async () => {
-        while (next < spans.length) {
-          const i = next++
-          got[i] = await this.rpc.call<Log[]>('eth_getLogs', [{ address: a, fromBlock: hex(spans[i]![0]), toBlock: hex(spans[i]![1]), topics: [topic.transfer] }], 20_000)
-        }
-      }))
-      const logs = got.flat().filter(l => l.topics.length === 3)
-      const first = logs[0]
-      const made2 = first ? ((await this.rpc.call<any>('eth_getTransactionByHash', [first.transactionHash])) as any)?.from : null
-      if (end !== this.cursor) { this.adopt.push(a); return }
+      const logs: Log[] = []
+      let have = made - 1
+      const upTo = async (end: number) => {
+        const spans: [number, number][] = []
+        for (let x = have + 1; x <= end; x += c.span) spans.push([x, Math.min(x + c.span - 1, end)])
+        const got: Log[][] = new Array(spans.length)
+        let next = 0
+        await Promise.all(Array.from({ length: 4 }, async () => {
+          while (next < spans.length && !this.stop) {
+            const i = next++
+            got[i] = await this.rpc.call<Log[]>('eth_getLogs', [{ address: a, fromBlock: hex(spans[i]![0]), toBlock: hex(spans[i]![1]), topics: [topic.transfer] }], 20_000)
+          }
+        }))
+        if (this.stop) throw new Error('stopped')
+        for (const l of got.flat()) if (l.topics.length === 3) logs.push(l)
+        have = end
+      }
+      await upTo(this.cursor)
+      const first = logs.length ? logs.reduce((x, y) => (num(y.blockNumber) - num(x.blockNumber) || num(y.logIndex) - num(x.logIndex)) < 0 ? y : x) : undefined
+      const maker = first ? (await this.rpc.call<any>('eth_getTransactionByHash', [first.transactionHash]))?.from : null
+      // the reader went on meanwhile: the last blocks are added until both stand at the same one
+      for (let i = 0; have !== this.cursor; i++) { if (i > 20) { this.adopt.push(a); return } await upTo(this.cursor) }
       logs.sort((x, y) => num(x.blockNumber) - num(y.blockNumber) || num(x.logIndex) - num(y.logIndex))
+      this.dirty = true
       db.tx(() => {
         setToken(t, { created_block: made, created_at: first ? this.ts(first) : null, ledger: 1 })
         startLedger(t)
-        if (made2) setCreator(t, String(made2).toLowerCase(), 'the wallet that sent the creating transaction', first!.transactionHash, this.ts(first!))
+        if (maker) setCreator(t, String(maker).toLowerCase(), 'the wallet that sent the creating transaction', first!.transactionHash, this.ts(first!))
         for (const l of logs) {
           const from = addr(l.topics[1]!), dest = addr(l.topics[2]!), amount = word(l.data, 0)
           applyTransfer(t, from, dest, amount)
@@ -718,9 +742,8 @@ export class EvmReader {
             devTransfer(t, { from, to: dest, amount, tx: l.transactionHash, block: num(l.blockNumber), idx: num(l.logIndex), ts: this.ts(l), sale: null })
         }
       })
-    } catch {
-      forget()
-    }
+      this.dirty = false
+    } catch { /* it stays as it was, without a count of its holders */ }
   }
 
   status() {

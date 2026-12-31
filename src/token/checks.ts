@@ -16,7 +16,8 @@ import probe from './probe.json' with { type: 'json' }
 
 export type Mark = 'good' | 'mid' | 'bad' | 'none'
 export interface Check { id: string; title: string; mark: Mark; text: string; more?: string }
-export interface Checks { at: number; list: Check[]; top: { wallet: string; share: number }[] }
+/** `soon`: something slow is still on its way, so asking again in a moment gives more. */
+export interface Checks { at: number; list: Check[]; top: { wallet: string; share: number }[]; soon?: boolean }
 
 const PROXY = '0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc'
 
@@ -204,7 +205,7 @@ export function devCheck(t: Token): Check {
   return { id: 'dev', title, mark: held > 20 ? 'bad' : held > 5 ? 'mid' : 'good', text: `Holds ${percent(held)}. ${sold > 0 ? `Has sold ${percent(sold)} so far.` : 'Has not sold.'}`, more: more.join(' ') }
 }
 
-async function holderCheck(t: Token): Promise<{ check: Check; top: { wallet: string; share: number }[] }> {
+async function holderCheck(t: Token): Promise<{ check: Check; top: { wallet: string; share: number }[]; soon?: boolean }> {
   const title = 'Biggest holders'
   const supply = BigInt(t.supply) - BigInt(t.gone)
   if (t.ledger && supply > 0n) {
@@ -218,7 +219,8 @@ async function holderCheck(t: Token): Promise<{ check: Check; top: { wallet: str
     setToken(t, { top10: sum })
     return { check: mark10(title, sum, top.length), top }
   }
-  const i = await fetchInfo(t).catch(() => null)
+  const i = await Promise.race([fetchInfo(t).catch(() => null), new Promise<'soon'>(r => setTimeout(r, 3500, 'soon'))])
+  if (i === 'soon') return { check: { id: 'holders', title, mark: 'none', text: 'Being counted.' }, top: [], soon: true }
   if (i?.top10 !== null && i?.top10 !== undefined) return { check: { ...mark10(title, i.top10, 10), more: 'Counted by GeckoTerminal, pools can be among them.' }, top: [] }
   return { check: { id: 'holders', title, mark: 'none', text: 'Not counted for this token.' }, top: [] }
 }
@@ -236,7 +238,7 @@ async function contractCheck(t: Token): Promise<Check> {
   if (t.pad === 'flap' || t.pad === 'xeno') return { id: 'contract', title, mark: 'good', text: `The standard token of ${t.pad === 'flap' ? 'Flap' : 'Xeno'}.`, more: 'Made by the launch contract, not written by the developer.' }
   const mint = typeof code === 'string' && /63(40c10f19|a0712d68|4e6ec247)/.test(code)
   if (mint && !free) return { id: 'contract', title, mark: 'mid', text: 'More tokens can be made.', more: `It has a mint function and an owner, ${short(String(owner))}.` }
-  return { id: 'contract', title, mark: free ? 'good' : 'mid', text: free ? 'Nobody owns it.' : 'It has an owner.', more: free ? undefined : `${short(String(owner))} may be able to change some of its settings.` }
+  return { id: 'contract', title, mark: free ? 'good' : 'mid', text: owner === null ? 'No owner is written in it.' : free ? 'Nobody owns it.' : 'It has an owner.', more: free ? undefined : `${short(String(owner))} may be able to change some of its settings.` }
 }
 
 // ---------------------------------------------------------------- Solana
@@ -244,6 +246,7 @@ async function contractCheck(t: Token): Promise<Check> {
 const T22 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'
 async function solana(t: Token): Promise<Checks> {
   const c = chainById.get(SOLANA)!, rpc = rpcFor(c), list: Check[] = []
+  let soon: boolean | undefined
   const r = await rpc.call<any>('getAccountInfo', [t.address, { encoding: 'jsonParsed' }])
   const info = r?.value?.data?.parsed?.info
   if (info?.supply) setToken(t, { supply: String(info.supply), decimals: Number(info.decimals ?? t.decimals) })
@@ -260,9 +263,9 @@ async function solana(t: Token): Promise<Checks> {
   list.push(devCheck(t))
   const top = await solanaTop(t).catch(() => null)
   if (top) { setToken(t, { top10: top.sum }); list.push(mark10('Biggest holders', top.sum, top.list.length)) }
-  else list.push((await holderCheck(t)).check)
+  else { const h = await holderCheck(t); list.push(h.check); soon = h.soon }
   if (info) list.push({ id: 'contract', title: 'The contract', mark: info.mintAuthority ? 'mid' : 'good', text: info.mintAuthority ? 'More tokens can be made.' : 'No more tokens can be made.', more: info.mintAuthority ? `By ${short(info.mintAuthority)}.` : r.value.owner === T22 ? 'A Token-2022 token.' : undefined })
-  return { at: now(), list, top: top?.list ?? [] }
+  return { at: now(), list, top: top?.list ?? [], ...(soon ? { soon } : {}) }
 }
 
 async function solanaTop(t: Token): Promise<{ sum: number; list: { wallet: string; share: number }[] } | null> {
@@ -315,7 +318,7 @@ export function saved(t: Token): Checks | null {
 /** Fresh ones, at most every five minutes for one token, and once at a time. */
 export function checksFor(t: Token, maxAge = 300): Promise<Checks> {
   const have = saved(t)
-  if (have && now() - have.at < maxAge) return Promise.resolve(have)
+  if (have && now() - have.at < (have.soon ? 6 : maxAge)) return Promise.resolve(have)
   let r = running.get(t.id)
   if (!r) {
     r = make(t).then(c => { db.run('INSERT INTO checks VALUES(?,?,?) ON CONFLICT(token) DO UPDATE SET at=excluded.at, data=excluded.data', t.id, c.at, JSON.stringify(c)); return c }).finally(() => running.delete(t.id))
@@ -326,16 +329,15 @@ export function checksFor(t: Token, maxAge = 300): Promise<Checks> {
 async function make(t: Token): Promise<Checks> {
   if (isSolana(t.chain)) return solana(t)
   const p = t.pool ? poolById(t.pool) : undefined
-  const list: Check[] = []
   const none = (id: string, title: string): Check => ({ id, title, mark: 'none', text: 'Not known yet.' })
-  if (p) list.push(...await sellCheck(t, await shaped(t, p)).catch(() => [none('sell', 'Can it be sold'), none('tax', 'Tax')]))
-  else list.push(none('sell', 'Can it be sold'), none('tax', 'Tax'))
-  list.push(p ? await liquidityCheck(t, p).catch(() => none('liquidity', LP)) : none('liquidity', LP))
-  list.push(devCheck(t))
-  const h = await holderCheck(t).catch(() => ({ check: none('holders', 'Biggest holders'), top: [] }))
-  list.push(h.check)
-  list.push(await contractCheck(t).catch(() => none('contract', 'The contract')))
-  return { at: now(), list, top: h.top }
+  const blank = [none('sell', 'Can it be sold'), none('tax', 'Tax')]
+  const [sale, liquidity, h, contract] = await Promise.all([
+    p ? shaped(t, p).then(x => sellCheck(t, x)).catch(() => blank) : blank,
+    p ? liquidityCheck(t, p).catch(() => none('liquidity', LP)) : none('liquidity', LP),
+    holderCheck(t).catch((): Awaited<ReturnType<typeof holderCheck>> => ({ check: none('holders', 'Biggest holders'), top: [] })),
+    contractCheck(t).catch(() => none('contract', 'The contract')),
+  ])
+  return { at: now(), list: [...sale, liquidity, devCheck(t), h.check, contract], top: h.top, ...(h.soon ? { soon: true } : {}) }
 }
 /** Pools from the public lists carry no kind. The contract itself says what it is. */
 async function shaped(t: Token, p: Pool): Promise<Pool> {

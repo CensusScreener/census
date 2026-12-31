@@ -44,6 +44,9 @@ export function tick() {
   }
   changed.clear(); pages.clear(); burnNews = []
 }
+/** Tokens somebody looks at right now. */
+export const watched = () => { const s = new Set<number>(); for (const e of ears) for (const i of e.ids) s.add(i); return s }
+
 let timers: NodeJS.Timeout[] = []
 export function startLive() {
   timers = [setInterval(tick, 1000), setInterval(() => { for (const e of ears) e.res.write(': still here\n\n') }, 25_000)]

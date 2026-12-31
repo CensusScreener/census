@@ -3,7 +3,8 @@
     "name": "Census",
     "origin": "",
     "github": "",
-    "x": ""
+    "x": "",
+    "npm": false
   },
   "coin": {
     "symbol": "CENSUS",

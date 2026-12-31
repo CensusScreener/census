@@ -11,26 +11,40 @@ interface Job { path: string; done: (v: any) => void; fail: (e: Error) => void; 
 const queue: Job[] = []
 const stats = { ok: 0, bad: 0, lastOk: 0, error: '' }
 let timer: NodeJS.Timeout | null = null
-let gap = 2300
 let restUntil = 0
+/** When the calls of the last minute went out. Visitors may use almost all of the minute, the lists only half of it. */
+const sent: number[] = []
+let most = 26
 
 function next() {
   timer = null
+  const t = Date.now()
+  while (sent.length && t - sent[0]! > 60_000) sent.shift()
+  if (t < restUntil) return plan()
   const i = queue.findIndex(j => j.urgent)
+  if (i < 0 ? sent.length >= most / 2 : sent.length >= most) return plan()
   const j = queue.splice(i < 0 ? 0 : i, 1)[0]
   if (!j) return
+  sent.push(t)
   fetch(BASE + j.path, { headers: { accept: 'application/json;version=20230203' }, signal: AbortSignal.timeout(12_000) })
     .then(async r => {
-      if (r.status === 429) { restUntil = Date.now() + 30_000; gap = Math.min(6000, gap + 500); throw new Error('busy') }
+      if (r.status === 429) { restUntil = Date.now() + 20_000; most = Math.max(10, most - 2); throw new Error('busy') }
       if (r.status === 404) return null
       if (!r.ok) throw new Error('HTTP ' + r.status)
-      gap = Math.max(2100, gap - 20)
+      most = Math.min(26, most + 0.05)
       return r.json()
     })
     .then(v => { stats.ok++; stats.lastOk = now(); stats.error = ''; j.done(v) }, e => { stats.bad++; stats.error = e.message; j.fail(e) })
   plan()
 }
-function plan() { if (!timer && queue.length) timer = setTimeout(next, Math.max(gap, restUntil - Date.now())) }
+/** Two calls never go out closer than 250 ms, and the lists keep more room between theirs. */
+function plan() {
+  if (timer || !queue.length) return
+  const t = Date.now(), urgent = queue.some(j => j.urgent)
+  const room = urgent ? most : most / 2
+  const wait = sent.length >= room ? Math.max(250, sent[sent.length - Math.ceil(room)]! + 60_050 - t) : urgent ? 250 : 1500
+  timer = setTimeout(next, Math.max(wait, restUntil - t))
+}
 
 const cache = new Map<string, { at: number; v: Promise<any> }>()
 export function gecko(path: string, urgent = false, keepSeconds = 60): Promise<any> {
@@ -41,11 +55,12 @@ export function gecko(path: string, urgent = false, keepSeconds = 60): Promise<a
   v.catch(() => { if (cache.get(path)?.v === v) cache.delete(path) })
   if (cache.size > 2000) cache.clear()
   cache.set(path, { at: Date.now(), v })
+  if (urgent && timer) { clearTimeout(timer); timer = null }
   if (!timer) timer = setTimeout(next, Math.max(0, restUntil - Date.now()))
   return v
 }
 export const geckoHealth = () => ({ answered: stats.ok, failed: stats.bad, waiting: queue.length, lastOk: stats.lastOk, error: stats.error })
-export const geckoReset = () => { if (timer) clearTimeout(timer); timer = null; queue.length = 0; cache.clear() }
+export const geckoReset = () => { if (timer) clearTimeout(timer); timer = null; queue.length = 0; sent.length = 0; cache.clear() }
 
 const f = (v: unknown): number | null => { const n = Number(v); return v === null || v === undefined || !Number.isFinite(n) ? null : n }
 const norm = (c: ChainConfig, id: string) => { const a = id.slice(id.indexOf('_') + 1); return c.id === config.relay.solana ? a : a.toLowerCase() }
@@ -92,6 +107,7 @@ export function takePools(c: ChainConfig, body: any): Token[] {
       }
       if (made && (!k.created_at || made < k.created_at)) patch.created_at = made
       if (k.pad === 'pump' && !onCurve && k.pad_state !== 'dex') { patch.pad_state = 'dex'; patch.pad_progress = 100 }
+      if (price && (!k.spark || k.spark.startsWith('~'))) patch.spark = rough(price, patch)
       Object.assign(k, patch)
       patch.score = score(k, t)
       setToken(k, patch)
@@ -100,6 +116,19 @@ export function takePools(c: ChainConfig, body: any): Token[] {
     }
   })
   return [...new Set(out)]
+}
+
+/** The line of a day from the four changes the list gives, until real candles are there. The ~ marks it as such. */
+function rough(price: number, x: Partial<Token>): string | null {
+  const back = ([[24, x.ch24h], [6, x.ch6h], [1, x.ch1h], [0, 0]] as [number, number | null | undefined][]).filter((v): v is [number, number] => typeof v[1] === 'number' && v[1] > -100).map(([h, ch]) => [h, price / (1 + ch / 100)] as const)
+  if (back.length < 3) return null
+  const pts: number[] = []
+  for (let h = 23; h >= 0; h--) {
+    const i = back.findIndex(b => b[0] <= h), b = back[i]!, a = back[i - 1] ?? b
+    pts.push(a === b ? b[1] : b[1] + ((a[1] - b[1]) * (h - b[0])) / (a[0] - b[0]))
+  }
+  const lo = Math.min(...pts), hi = Math.max(...pts)
+  return '~' + pts.map(p => (hi > lo ? Math.round(((p - lo) / (hi - lo)) * 99) : 50)).join(',')
 }
 
 const INC = 'include=base_token,quote_token,dex'
@@ -166,9 +195,9 @@ export async function fetchTrades(t: Token): Promise<void> {
 }
 
 export interface Info { holders: number | null; top10: number | null; honeypot: boolean | null; mint: boolean | null; freeze: boolean | null; at: number }
-export async function fetchInfo(t: Token): Promise<Info | null> {
+export async function fetchInfo(t: Token, urgent = true): Promise<Info | null> {
   const c = chainById.get(t.chain)!
-  const j = await gecko(`/networks/${c.gecko}/tokens/${t.address}/info`, true, 900)
+  const j = await gecko(`/networks/${c.gecko}/tokens/${t.address}/info`, urgent, 900)
   const a = j?.data?.attributes
   if (!a) return null
   const flag = (v: unknown) => (v === 'yes' || v === true ? true : v === 'no' || v === false ? false : null)
@@ -188,6 +217,7 @@ export async function refreshMany(c: ChainConfig, addresses: string[]): Promise<
 export class GeckoLists {
   private stop = false
   private round = 0
+  private tried = new Set<number>()
   private chains: () => ChainConfig[]
   onTrades: ((ids: number[]) => void) | null = null
   constructor(chains: () => ChainConfig[]) { this.chains = chains }
@@ -205,9 +235,16 @@ export class GeckoLists {
           } catch { /* the next round tries again */ }
         }
         // charts for the first rows that have none yet, one a round
-        const bare = db.get<{ id: number }>("SELECT id FROM tokens WHERE chain=? AND source='api' AND score>0 AND (spark IS NULL OR stats_at-3600>coalesce((SELECT max(t) FROM candles WHERE token=tokens.id AND step=3600),0)) ORDER BY score DESC LIMIT 1", c.id)
+        const bare = db.get<{ id: number }>("SELECT id FROM tokens WHERE chain=? AND source='api' AND score>0 AND (spark IS NULL OR spark LIKE '~%' OR stats_at-3600>coalesce((SELECT max(t) FROM candles WHERE token=tokens.id AND step=3600),0)) ORDER BY score DESC LIMIT 1", c.id)
         const t = bare && getToken(c.id, db.get<{ address: string }>('SELECT address FROM tokens WHERE id=?', bare.id)!.address)
         if (t) await fetchCandles(t, 3600).catch(() => {})
+        // and the number of holders for rows that stand high and have none
+        for (const r of db.all<{ id: number; address: string }>('SELECT id,address FROM tokens WHERE chain=? AND holders IS NULL AND ledger=0 AND score>0 ORDER BY score DESC LIMIT 60', c.id).filter(r => !this.tried.has(r.id)).slice(0, 2)) {
+          if (this.tried.size > 5000) this.tried.clear()
+          this.tried.add(r.id)
+          const k = getToken(c.id, r.address)
+          if (k) await fetchInfo(k, false).catch(() => {})
+        }
       }
       this.round++
       await new Promise(r => setTimeout(r, Math.max(1000, 45_000 - (Date.now() - started))))

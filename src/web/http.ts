@@ -101,7 +101,10 @@ export function file(path: string): File | null {
   const s = statSync(full), have = files.get(full)
   if (!s.isFile()) return null
   if (have && have.mtime === s.mtimeMs) return have
-  const body = readFileSync(full), type = TYPES[extname(full)]!
+  let body = readFileSync(full)
+  const type = TYPES[extname(full)]!
+  // a script names the others it needs together with the mark of their content, so an old one is never mixed with a new one
+  if (full.endsWith('.js')) body = Buffer.from(body.toString('utf8').replace(/from '\.\/(\w+)\.js'/g, (_m, n) => `from './${n}.js?v=${file(`js/${n}.js`)?.tag ?? '0'}'`))
   const f = { body, type, packed: packable(type) ? brotliCompressSync(body, { params: { [constants.BROTLI_PARAM_QUALITY]: 9 } }) : null, tag: createHash('sha256').update(body).digest('hex').slice(0, 12), mtime: s.mtimeMs }
   files.set(full, f)
   return f

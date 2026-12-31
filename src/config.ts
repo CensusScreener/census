@@ -43,7 +43,7 @@ export interface ChainConfig {
 }
 
 export interface Config {
-  site: { name: string; origin: string; github: string; x: string }
+  site: { name: string; origin: string; github: string; x: string; npm?: boolean }
   coin: { symbol: string; chain: number; address: string; buyUrl: string; burners: { address: string; fromBlock: number }[] }
   prices: { pageOkb: string; questionOkb: string; callOkb: string; minPartOkb: string; slippageBps: number; deadlineSeconds: number }
   flap: { portal: string; wokb: string; dead: string }

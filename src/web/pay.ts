@@ -51,7 +51,7 @@ route('GET', '/t/:chain/:address/unlock', 'page', async a => {
   const ready = burnReady()
   const status = p.on_at ? `${p.label ? LABEL[p.label] : 'Paid'}. The full page is on.` : parts.length ? `${exact(paid, 18, 4)} of ${exact(whole, 18, 4)} OKB burned.` : `${exact(whole, 18, 4)} OKB${dollars(exact(whole, 18, 4).replace(/,/g, ''), native())} switches it on.`
   return shell({
-    title: `Turn on the full page of ${nameOf(t)} | Census`, path: base + '/unlock', card: `/card${base.slice(2)}.png`, scripts: ['sign', 'burn'],
+    title: `Turn on the full page of ${nameOf(t)} | Census`, path: base + '/unlock', card: `/card${base.slice(2)}.jpg`, scripts: ['sign', 'burn'],
     data: { token: { id: t.id, chain: chainById.get(t.chain)!.slug, chainId: t.chain, address: t.address, name: nameOf(t), symbol: t.symbol, solana: isSolana(t.chain), path: base } },
     body: html`<section class="page"><div class="wrap wrap--wide">${identity(t, 'Back to the token')}
   <div class="unlock"><figure class="fig pool pool--real"><div class="pool__top"><h1 class="h3">${p.on_at ? 'The full page is on' : 'Turn on the full page'}</h1><span class="pool__state">${glyph(!!p.on_at)}${p.on_at ? (p.label ? LABEL[p.label] : 'Paid') : parts.length ? 'Holders are paying' : 'Nothing paid yet'}</span></div>
@@ -73,6 +73,9 @@ route('GET', '/t/:chain/:address/unlock', 'page', async a => {
 const tokenOf = (d: any) => findToken(String(d.chain ?? ''), String(d.token ?? ''))
 const word = (v: unknown, n = 200) => (typeof v === 'string' && v.length <= n ? v : undefined)
 
+/** What a wallet needs to know to add a chain it has never seen. */
+const forWallet = (id: number) => { const c = chainById.get(id)!; return isSolana(id) ? null : { id, name: c.name, coin: c.native, rpc: c.rpc.find(r => !process.env[`RPC_${c.slug.toUpperCase()}`] && r.url)?.url ?? null, explorer: c.explorer } }
+
 /** Keeps the words, names the payer, and gives back the exact transaction after trying it. */
 route('POST', '/burn/prepare', 'write', async a => {
   const d = await readJson(a), t = await tokenOf(d), kind: KindName = kindOf(d.kind)
@@ -82,12 +85,12 @@ route('POST', '/burn/prepare', 'write', async a => {
   const ref = await draft(t, { kind, payer, payerChain: from, text: d.text, signature: word(d.signature, 400), time: Number(d.time) || undefined })
   if (from === config.coin.chain) {
     if (!payer.startsWith('0x')) throw new Refused('OKB on X Layer is paid from an EVM wallet.')
-    return json({ ref, pay: await prepare(t, { kind, sender: payer, ref, amount: word(d.amount, 40) }) })
+    return json({ ref, pay: await prepare(t, { kind, sender: payer, ref, amount: word(d.amount, 40) }), chain: forWallet(from) })
   }
   // Somebody else delivers it, so the order names the person, and it either goes through whole or not at all.
   if (!limits.take(a.who, 'relay', 10)) throw new Refused('Please wait a moment before the next try.', 429)
   const carrier = '0x' + 'c'.repeat(40), pay = await prepare(t, { kind, sender: carrier, ref, payer, exact: true, amount: word(d.amount, 40) })
-  return json({ ref, pay, from: await fromChain(pay, from, payer) })
+  return json({ ref, pay, from: await fromChain(pay, from, payer), chain: forWallet(from) })
 })
 
 /** Has it arrived? Asked by the panel after the wallet has sent it. */

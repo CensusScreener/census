@@ -2,7 +2,7 @@
   "name": "census",
   "version": "0.1.0",
   "private": true,
-  "description": "A token screener for every chain where a token's full page is unlocked by burning $CENSUS.",
+  "description": "A token screener for six chains where a token's full page is unlocked by burning $CENSUS.",
   "license": "MIT",
   "type": "module",
   "engines": {

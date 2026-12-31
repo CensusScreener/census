@@ -10,7 +10,7 @@ import { questions } from '../page/ask.ts'
 import { Refused } from '../auth/messages.ts'
 import { ago, count, exact, parseUnits, percent, short, span, when } from '../util/num.ts'
 import { esc } from '../util/text.ts'
-import { errorPage, go, route } from './http.ts'
+import { errorPage, go, json, route } from './http.ts'
 import { buyHref, html, outside, shell } from './layout.ts'
 import { chainChips } from './board.ts'
 import { burnFigure } from './home.ts'
@@ -109,7 +109,10 @@ route('GET', '/watchlist', 'page', () => shell({
   <div class="fig empty" id="nowatch"><h2 class="h3">Nothing here yet</h2><p>Open a token and press Watch. It shows up here with its price, live.</p><a class="btn btn--lamp btn--sm" href="/board">Open the screener</a></div>
   <section class="alertbox" id="alertbox" hidden><h2 class="h2">Price alerts</h2><div class="fig"><ul class="alerts" id="alerts"></ul></div><p class="src">Alerts work while Census is open in a tab.</p></section></div></section>`,
 }))
-route('GET', '/watchlist/rows', 'page', a => ({ cache: 'no-store', body: (a.query.get('ids') ?? '').split(',').slice(0, 100).map(x => tokenById(Number(x) || 0)).filter((t): t is Token => !!t).map((t, i) => row(t, i + 1)).join('') }))
+/** The browser remembers tokens by chain and address, `xlayer:0x...`, which stay the same for ever. */
+const named = (q: URLSearchParams) => (q.get('t') ?? '').split(',').slice(0, 100).map(x => { const [s, a] = x.split(':'), c = chainBySlug.get(s ?? ''), n = c && normalAddress(c.id, a ?? ''); return n ? getToken(c.id, n) : undefined }).filter((t): t is Token => !!t)
+route('GET', '/watchlist/rows', 'page', a => ({ cache: 'no-store', body: named(a.query).map((t, i) => row(t, i + 1)).join('') }))
+route('GET', '/watchlist/now', 'api', a => json(named(a.query).map(t => ({ k: chainById.get(t.chain)!.slug + ':' + t.address, id: t.id, raw: t.price }))))
 
 const isAddress = (q: string) => /^0x[0-9a-fA-F]{40}$/.test(q) || /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(q)
 /** An address nobody has asked for yet is looked up on every chain it can live on. */
@@ -156,4 +159,3 @@ route('GET', '/census', 'page', () => {
 })
 
 errorPage((_a, status, text) => shell({ title: `${status === 404 ? 'Not found' : 'Not now'} | Census`, path: '/error', quiet: true, body: html`<section class="page"><div class="wrap wrap--text"><header class="page__h"><h1>${status === 404 ? 'Nobody lives here.' : 'That did not work.'}</h1><p>${esc(text)}</p></header>${searchBox('', true)}<p class="turn"><a class="btn btn--line btn--sm" href="/board">Open the screener</a></p></div></section>` }))
-void chainById

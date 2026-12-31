@@ -85,6 +85,12 @@ export function poolById(id: number): Pool | undefined {
 }
 export function addPool(p: Partial<Pool> & { chain: number; key: string; kind: Pool['kind'] }): Pool {
   const old = getPool(p.chain, p.key)
+  // What a list said about a pool is replaced by what the pool says itself: lists do not tell which coin comes first in it.
+  if (old && old.kind === 'api' && p.kind !== 'api') {
+    const { chain: _c, key: _k, ...rest } = p
+    setPool(old, { ...rest, dex: p.dex || old.dex, created_at: p.created_at ?? old.created_at, liquidity: null, liquidity_at: 0 } as Partial<Pool>)
+    return old
+  }
   if (old) return old
   db.run('INSERT INTO pools(chain,key,kind,dex,token,token0,token1,base0,quote,fee,spacing,hooks,sqrt,ticks,created_at,created_block,ok) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
     p.chain, p.key, p.kind, p.dex ?? '', p.token ?? null, p.token0 ?? null, p.token1 ?? null, p.base0 ?? null, p.quote ?? null, p.fee ?? null, p.spacing ?? null, p.hooks ?? null, p.sqrt ?? null, p.ticks ?? 0, p.created_at ?? null, p.created_block ?? null, p.ok ?? 1)

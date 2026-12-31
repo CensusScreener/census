@@ -43,7 +43,7 @@ const footer = () => html`<footer class="foot"><div class="wrap">
 export interface Shell { title: string; about?: string; path: string; body: string; scripts?: string[]; home?: boolean; data?: unknown; card?: string; quiet?: boolean }
 export function shell(s: Shell): string {
   const about = s.about ?? 'Price, trades, holders and checks for tokens on X Layer, Solana, Robinhood Chain, Ethereum, Base and BNB Chain, and who runs each token\'s page.'
-  const card = s.card ?? '/card/census.png', at = config.site.origin
+  const card = s.card ?? '/card/census.jpg', at = config.site.origin
   return html`<!DOCTYPE html>
 <html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(s.title)}</title><meta name="description" content="${esc(about)}">
