@@ -1,12 +1,16 @@
 // GeckoTerminal's public API. Lists and charts for Solana and BNB Chain, and a second leg when our own reading of a chain stands still.
-// The free API takes about 30 calls a minute, so there is one queue: what a visitor is waiting for goes first.
+// Without an account it takes about 10 calls a minute from one address, so there is one queue: what a visitor is waiting for goes first.
+// With GECKO_KEY (a paid CoinGecko plan) the same questions go to their paid address, with far more room.
 import { config, chainById, type ChainConfig } from '../config.ts'
 import { db } from '../db.ts'
 import { addPool, addToken, getToken, poolById, setPool, setToken, type Token } from '../market/store.ts'
 import { score } from '../market/store.ts'
 import { now } from '../util/num.ts'
 
-const BASE = 'https://api.geckoterminal.com/api/v2'
+const KEY = process.env.GECKO_KEY ?? ''
+const BASE = KEY ? 'https://pro-api.coingecko.com/api/v3/onchain' : 'https://api.geckoterminal.com/api/v2'
+const HEAD: Record<string, string> = KEY ? { accept: 'application/json', 'x-cg-pro-api-key': KEY } : { accept: 'application/json;version=20230203' }
+const TOP = KEY ? 240 : 10
 interface Job { path: string; done: (v: any) => void; fail: (e: Error) => void; urgent: boolean; at: number }
 const queue: Job[] = []
 const stats = { ok: 0, bad: 0, lastOk: 0, error: '' }
@@ -14,7 +18,7 @@ let timer: NodeJS.Timeout | null = null
 let restUntil = 0
 /** When the calls of the last minute went out. Visitors may use almost all of the minute, the lists only half of it. */
 const sent: number[] = []
-let most = 26
+let most = KEY ? TOP : 7
 
 function next() {
   timer = null
@@ -26,12 +30,12 @@ function next() {
   const j = queue.splice(i < 0 ? 0 : i, 1)[0]
   if (!j) return
   sent.push(t)
-  fetch(BASE + j.path, { headers: { accept: 'application/json;version=20230203' }, signal: AbortSignal.timeout(12_000) })
+  fetch(BASE + j.path, { headers: HEAD, signal: AbortSignal.timeout(12_000) })
     .then(async r => {
-      if (r.status === 429) { restUntil = Date.now() + 20_000; most = Math.max(10, most - 2); throw new Error('busy') }
+      if (r.status === 429) { restUntil = Date.now() + 12_000; most = Math.max(5, most - 1); throw new Error('busy') }
       if (r.status === 404) return null
       if (!r.ok) throw new Error('HTTP ' + r.status)
-      most = Math.min(26, most + 0.05)
+      most = Math.min(TOP, most + 0.1)
       return r.json()
     })
     .then(v => { stats.ok++; stats.lastOk = now(); stats.error = ''; j.done(v) }, e => { stats.bad++; stats.error = e.message; j.fail(e) })
@@ -226,7 +230,9 @@ export class GeckoLists {
     while (!this.stop) {
       const started = Date.now()
       for (const c of this.chains()) {
-        const paths = [`trending_pools?${INC}&page=1`, `new_pools?${INC}&page=1`, `pools?${INC}&page=${1 + (this.round % 5)}`, `trending_pools?${INC}&page=${2 + (this.round % 4)}`]
+        // the first page of what is trending in every round, the others take turns
+        const turns = [`new_pools?${INC}&page=1`, `pools?${INC}&page=${1 + (Math.floor(this.round / 3) % 5)}`, `trending_pools?${INC}&page=${2 + (Math.floor(this.round / 3) % 4)}`]
+        const paths = [`trending_pools?${INC}&page=1`, ...(KEY ? turns : [turns[this.round % 3]!])]
         for (const p of paths) {
           if (this.stop) return
           try {
@@ -236,10 +242,10 @@ export class GeckoLists {
         }
         // charts for the first rows that have none yet, one a round
         const bare = db.get<{ id: number }>("SELECT id FROM tokens WHERE chain=? AND source='api' AND score>0 AND (spark IS NULL OR spark LIKE '~%' OR stats_at-3600>coalesce((SELECT max(t) FROM candles WHERE token=tokens.id AND step=3600),0)) ORDER BY score DESC LIMIT 1", c.id)
-        const t = bare && getToken(c.id, db.get<{ address: string }>('SELECT address FROM tokens WHERE id=?', bare.id)!.address)
+        const t = (KEY || this.round % 2) && bare && getToken(c.id, db.get<{ address: string }>('SELECT address FROM tokens WHERE id=?', bare.id)!.address)
         if (t) await fetchCandles(t, 3600).catch(() => {})
         // and the number of holders for rows that stand high and have none
-        for (const r of db.all<{ id: number; address: string }>('SELECT id,address FROM tokens WHERE chain=? AND holders IS NULL AND ledger=0 AND score>0 ORDER BY score DESC LIMIT 60', c.id).filter(r => !this.tried.has(r.id)).slice(0, 2)) {
+        for (const r of db.all<{ id: number; address: string }>('SELECT id,address FROM tokens WHERE chain=? AND holders IS NULL AND ledger=0 AND score>0 ORDER BY score DESC LIMIT 60', c.id).filter(r => !this.tried.has(r.id)).slice(0, KEY ? 5 : this.round % 2 ? 0 : 1)) {
           if (this.tried.size > 5000) this.tried.clear()
           this.tried.add(r.id)
           const k = getToken(c.id, r.address)

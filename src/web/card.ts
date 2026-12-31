@@ -6,7 +6,7 @@ import { root } from '../config.ts'
 import { shown } from '../page/pages.ts'
 import { picture } from '../page/images.ts'
 import type { Token } from '../market/store.ts'
-import { money, percent, price } from '../util/num.ts'
+import { money, percent, price, short } from '../util/num.ts'
 import { Refused } from '../auth/messages.ts'
 import { limits, route } from './http.ts'
 import { chainName, nameOf, windowOf } from './parts.ts'
@@ -44,7 +44,7 @@ function keep(k: string, seconds: number, make: () => Promise<Buffer>): Promise<
 function cardOf(t: Token): Card {
   const s = standing(t), logo = t.page ? shown(t)?.content.logo : null, p = logo ? picture(logo) : undefined
   return {
-    name: nameOf(t), line: `${t.symbol} on ${chainName(t.chain)}`, price: price(t.price), change: t.ch24h === null ? '' : `${percent(t.ch24h, true)} in 24 hours`, down: (t.ch24h ?? 0) < 0,
+    name: nameOf(t), address: short(t.address), line: `${t.symbol} on ${chainName(t.chain)}`, price: price(t.price), change: t.ch24h === null ? '' : `${percent(t.ch24h, true)} in 24 hours`, down: (t.ch24h ?? 0) < 0,
     facts: `Market cap ${money(t.mcap)}   Liquidity ${money(t.liquidity)}`, status: s.text, lit: s.lit,
     picture: p && !p.hidden ? p.bytes : readFileSync(join(root, 'public', windowOf(t.address).split('?')[0]!)), mime: p && !p.hidden ? p.mime : 'image/jpeg',
   }

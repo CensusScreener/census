@@ -45,12 +45,13 @@ const calls: [string, string][] = [
   ['/tokens/:chain/:address/questions', 'Questions and signed answers.'], ['/tokens/:chain/:address/calls', 'Calls on this token.'], ['/tokens/:chain/:address/history', 'Everything that happened on the page.'],
   ['/burns', 'Totals and the last burns.'], ['/burns/:tx', 'One receipt.'], ['/callers', 'The ranking of callers.'], ['/callers/:wallet', 'Every call of one wallet.'], ['/calls', 'The latest calls.'],
 ]
-route('GET', '/developers', 'page', () => {
-  const at = config.site.origin || '', npm = !!config.site.npm
+route('GET', '/developers', 'page', a => {
+  const h = a.req.headers.host ?? '', at = config.site.origin || (/^[a-z0-9.:-]{3,100}$/i.test(h) ? (/^(localhost|127\.)/.test(h) ? 'http://' : 'https://') + h : ''), npm = !!config.site.npm
   return shell({
     title: 'Developers | Census', path: '/developers', about: 'The public API of Census: tokens, trades, candles, checks, developer wallets, pages and burns.',
     body: html`<section class="page"><div class="wrap wrap--wide"><header class="page__h"><h1>Build with Census</h1><p>Everything the site shows can be read over a public API. No account and no sign-up. ${config.limits.apiPerMinute} requests a minute for each address.</p></header>
-    <div class="devs"><section class="fig side"><h2>Ask for a token</h2><pre>curl ${esc(at)}/api/v1/tokens?list=trending&amp;chain=xlayer&amp;limit=5</pre><p>Answers are JSON. Exact amounts are text in the smallest unit, dollars are numbers, times are Unix seconds. An error has an <code>error</code> field that says what is wrong. When it says 429, wait the seconds in <code>retry-after</code>.</p></section>
+    <div class="devs"><section class="fig side"><h2>Ask for a token</h2><pre>curl '${esc(at)}/api/v1/tokens?chain=xlayer&amp;limit=5'</pre><p>Answers are JSON. Exact amounts are text in the smallest unit, dollars are numbers, times are Unix seconds. An error has an <code>error</code> field that says what is wrong. When it says 429, wait the seconds in <code>retry-after</code>.</p></section>
+    <section class="fig side"><h2>Live updates</h2><p>One stream of server-sent events for up to 100 tokens, by the <code>id</code> the API gives, and for burns.</p><pre>curl -N '${esc(at)}/live?burns'</pre></section>
     ${npm ? html`<section class="fig side"><h2>In TypeScript or JavaScript</h2><pre>npm install census-client</pre><pre>import { Census } from 'census-client'
 
 const census = new Census()
@@ -58,7 +59,6 @@ const [first] = await census.tokens({ list: 'trending', chain: 'xlayer' })
 const checks = await census.checks(first.chain, first.address)</pre></section>
     <section class="fig side"><h2>In your AI assistant</h2><p>The MCP server lets an assistant look tokens up, read the checks and see what a developer did. It only reads.</p><pre>npx census-client-mcp</pre></section>` : ''}
     <section class="fig side devs__all"><h2>All addresses</h2><p>Each one starts with <code>${esc(at)}/api/v1</code>. Chains are ${[...chainBySlug.keys()].map(x => `<code>${x}</code>`).join(', ')}.</p><dl class="paths">${calls.map(([a, t]) => `<div><dt><code>${esc(a)}</code></dt><dd>${t}</dd></div>`).join('')}</dl></section>
-    <section class="fig side"><h2>Live updates</h2><p>One stream of server-sent events for up to 100 tokens, by their id in the page source, and for burns.</p><pre>curl -N ${esc(at)}/live?burns</pre></section>
     ${config.site.github ? `<section class="fig side"><h2>The code</h2><p>Site, readers and burn contract are open source under the MIT licence.</p><a class="btn btn--line btn--sm" href="${esc(config.site.github)}"${outside(config.site.github)}>Open GitHub</a></section>` : ''}</div></div></section>`,
   })
 })

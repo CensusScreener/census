@@ -128,10 +128,11 @@ function checks(): string {
 function burns(): string {
   return html`<section class="floor floor--3" id="burns"><div class="wrap">
     <div class="burn-head rv"><h2>The money buys ${coin()} and burns it. Census never holds it.</h2><p class="lede">Pages, questions and calls are all paid the same way. The payment buys ${coin()} on the market and burns it in the same transaction. Burned tokens are gone forever, and every burn leaves a public receipt.</p></div>
-    ${burnFigure()}</div></section>`
+    ${burnFigure(' rv')}</div></section>`
 }
-export function burnFigure(): string {
-  return html`<figure class="fig burn rv"><div class="flow">
+/** On the homepage it comes in while scrolling, on other pages it is simply there. */
+export function burnFigure(how = ''): string {
+  return html`<figure class="fig burn${how}"><div class="flow">
       <div class="flow__line"><div class="flow__dot"></div></div>
       <div class="flow__nodes"><div><b>A wallet pays</b><span>For a page, a question or a call</span></div><div><b>It buys ${coin()}</b><span>On the open market</span></div><div><b>${coin()} is burned</b><span>Gone forever</span></div></div>
       <div class="flow__one"><span>One transaction</span></div>

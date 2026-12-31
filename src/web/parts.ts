@@ -23,7 +23,7 @@ export const glyph = (lit: boolean) => `<i class="glyph${lit ? ' lit' : ''}"></i
 export const nameOf = (t: Token) => t.name || t.symbol || short(t.address)
 export const chainName = (id: number) => chainById.get(id)?.name ?? 'another chain'
 
-export const pct = (v: number | null, cls = '') => `<span class="${v === null ? 'mute' : v < 0 ? 'dn' : 'up'}${cls ? ' ' + cls : ''}">${percent(v, true)}</span>`
+export const pct = (v: number | null, cls = '') => `<span class="${v === null || Math.abs(v) < 0.005 ? 'mute' : v < 0 ? 'dn' : 'up'}${cls ? ' ' + cls : ''}">${percent(v, true)}</span>`
 export const time = (ts: number) => `<time datetime="${new Date(ts * 1000).toISOString()}" data-ts="${ts}" title="${when(ts)}">${ago(ts)}</time>`
 export const wallet = (chain: number, a: string, name?: string) => `<a class="adr" href="${esc(explorerAddress(chain, a))}" target="_blank" rel="noopener noreferrer" title="${esc(a)}">${esc(name ?? short(a))}</a>`
 /** Wallets that burned here have a page of their own. */

@@ -463,7 +463,8 @@ details p{padding:0 60px 26px 0;color:var(--ink-2);font-size:18px;max-width:38em
   .split .fig{order:2}
   .pool{padding:20px 16px}
   .cells{gap:3px}
-  .pool__list li{grid-template-columns:1fr 62px;gap:10px}
+  .pool__list li{grid-template-columns:1fr auto;gap:10px}
+  .pool__list li b{white-space:nowrap}
   .pool__list li small{display:none}
   .take__intro{padding:76px 0 12px}
   .take__intro h2{font-size:36px}
@@ -487,7 +488,7 @@ details p{padding:0 60px 26px 0;color:var(--ink-2);font-size:18px;max-width:38em
   .band::after{background:linear-gradient(to top,rgba(var(--veil),.96) 0%,rgba(var(--veil),.86) 46%,rgba(var(--veil),0) 78%),linear-gradient(to bottom,var(--bg) 0,rgba(var(--veil),0) 16%)}
   .band__text{bottom:44px;right:var(--pad)}
   .ask{padding:18px 16px}
-  .q__m span:last-child{display:none}
+  .q__m>span:last-child:not(:first-child){display:none}
   .compose{flex-direction:column;align-items:stretch}.compose div{flex:none}
   .calls{grid-template-columns:1fr}
   .calls__chart{border-right:0;border-bottom:1px solid var(--line);padding:18px 16px}

@@ -87,7 +87,7 @@ function devPanel(t: Token): string {
 export const tradeRow = (r: ReturnType<typeof tradeData>, sym: string) => `<li class="${r.buy ? 'is-buy' : 'is-sell'}"><time data-ts="${r.ts}">${ago(r.ts)}</time><b>${r.buy ? 'Buy' : 'Sell'}</b><span class="r">${r.usd}</span><span class="r c-am">${r.amount} ${sym}</span><span class="r c-pr">${r.price}</span><a class="r adr" href="${esc(r.tx)}" target="_blank" rel="noopener noreferrer">${r.wallet || 'Open'}</a></li>`
 function trades(t: Token): string {
   const rows = db.all('SELECT * FROM trades WHERE token=? ORDER BY block DESC, idx DESC LIMIT 50', t.id).map(tradeData)
-  return html`<ul class="trades" id="trades" data-sym="${esc(t.symbol)}"><li class="h"><span>Time</span><span></span><span class="r">Value</span><span class="r c-am">Amount</span><span class="r c-pr">Price</span><span class="r">Wallet</span></li>${rows.map(r => tradeRow(r, esc(t.symbol))).join('')}</ul>${rows.length ? '' : `<p class="none" id="notrades">${t.source === 'api' ? 'Getting the last trades.' : 'No trades in the time we have read so far.'}</p>`}`
+  return html`<ul class="trades" id="tradelist" data-sym="${esc(t.symbol)}"><li class="h"><span>Time</span><span></span><span class="r">Value</span><span class="r c-am">Amount</span><span class="r c-pr">Price</span><span class="r">Wallet</span></li>${rows.map(r => tradeRow(r, esc(t.symbol))).join('')}</ul>${rows.length ? '' : `<p class="none" id="notrades">${t.source === 'api' ? 'Getting the last trades.' : 'No trades in the time we have read so far.'}</p>`}`
 }
 function holders(t: Token): string {
   const supply = BigInt(t.supply) - BigInt(t.gone), c = saved(t)
@@ -141,7 +141,7 @@ route('GET', '/t/:chain/:address', 'page', async a => {
   ${stats(t)}
   ${t.pad_state === 'curve' ? `<div class="curve"><span>On ${PADS[t.pad ?? ''] ?? 'its'} curve, <b data-f="f">${percent(t.pad_progress ?? 0)}</b> filled</span><i><u style="width:${Math.max(0.5, Math.min(100, t.pad_progress ?? 0)).toFixed(1)}%"></u></i><small>When it is full, it moves to a DEX.</small></div>` : ''}
   <div class="cols"><div class="cols__main">
-    <figure class="fig chart" id="chart"><div class="chart__bar"><div class="steps" role="group" aria-label="Time per candle"><button type="button" data-step="60">1m</button><button type="button" data-step="300" class="on">5m</button><button type="button" data-step="900">15m</button><button type="button" data-step="3600">1h</button><button type="button" data-step="14400">4h</button><button type="button" data-step="86400">1d</button></div><p class="chart__read" aria-live="off"></p><div class="steps steps--v"><button type="button" data-show="price" class="on">Price</button><button type="button" data-show="cap">Market cap</button></div></div><div class="chart__in"><canvas aria-label="Price chart"></canvas><p class="chart__none" hidden></p></div></figure>
+    <figure class="fig chart" id="chart"><div class="chart__bar"><div class="steps" role="group" aria-label="Time per candle"><button type="button" data-step="60">1m</button><button type="button" data-step="300" class="on">5m</button><button type="button" data-step="900">15m</button><button type="button" data-step="3600">1h</button><button type="button" data-step="14400">4h</button><button type="button" data-step="86400">1d</button></div><div class="steps steps--v"><button type="button" data-show="price" class="on">Price</button><button type="button" data-show="cap">Market cap</button></div></div><div class="chart__in"><p class="chart__read" aria-live="off"></p><canvas aria-label="Price chart"></canvas><p class="chart__none" hidden></p></div></figure>
     <section class="fig tabs" id="tabs"><nav class="tabs__n">${tabs.map(([id, n], i) => `<a href="#${id}"${i ? '' : ' class="on"'} data-tab="${id}">${n}</a>`).join('')}</nav>${tabs.map(([id, n, body], i) => `<div class="tab" id="${id}"${i ? '' : ' data-first'}><h2 class="vh">${n}</h2>${body}</div>`).join('')}</section>
   </div>
   <aside class="cols__side"><section class="fig side" id="checks"><h2>Checks</h2><div id="ck">${checksList(saved(t) ?? LOADING)}</div></section>${pagePanel(t, p)}<div id="dev">${devPanel(t)}</div></aside></div>
@@ -166,9 +166,10 @@ function reportable(t: Token): string {
 /** The slow parts, asked for by the page when it is open: fresh checks and the developer's record. */
 route('GET', '/part/checks/:chain/:address', 'api', async a => {
   const t = await findToken(a.params[0]!, a.params[1]!)
-  await devFresh(t).catch(() => {})
-  const c = await checksFor(t)
-  return json({ soon: !!c.soon, checks: checksList({ ...c, list: saved(t)?.list ?? c.list }), dev: devPanel(t), holders: holders(t), n: count(t.holders), runs: runs(t, pageOf(t.chain, t.address)) })
+  // The developer's record of an old token takes longer than the rest. What is there is shown, and the page asks again.
+  const dev = devFresh(t).then(() => true, () => true)
+  const c = await checksFor(t), whole = await Promise.race([dev, new Promise<boolean>(r => setTimeout(r, 1500, false))])
+  return json({ soon: !!c.soon || !whole, checks: checksList({ ...c, list: saved(t)?.list ?? c.list }), dev: devPanel(t), holders: holders(t), n: count(t.holders), runs: runs(t, pageOf(t.chain, t.address)) })
 })
 
 /** The last trades of a token that is not counted by ourselves, fetched when somebody looks. */

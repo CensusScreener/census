@@ -46,7 +46,7 @@ route('GET', V + '/tokens/:chain/:address/trades', 'api', async a => {
   return give({ trades: db.all('SELECT * FROM trades WHERE token=? ORDER BY block DESC, idx DESC LIMIT ?', t.id, n(a, 'limit', 300, 100)).map(r => ({ at: r.ts, side: r.buy ? 'buy' : 'sell', usd: r.usd, amount: r.amount, price_usd: r.price, wallet: r.wallet, tx: r.tx, url: c.explorer + c.explorerTx + r.tx })) })
 })
 const STEPS: Record<number, number> = { 60: 60, 300: 300, 900: 300, 3600: 3600, 14400: 3600, 86400: 3600 }
-const asked = new Map<string, number>(), coming = new Map<string, Promise<void>>()
+const asked = new Map<string, number>(), coming = new Map<string, Promise<void>>(), later = new Map<string, number>()
 /** Candles from what is kept, put together for the longer steps. `more`: older ones are on their way. */
 export async function candlesOf(t: Token, step: number, max = 500) {
   const base = STEPS[step]
@@ -55,14 +55,15 @@ export async function candlesOf(t: Token, step: number, max = 500) {
   const pool = t.pool ? poolById(t.pool) : undefined, made = pool?.created_at ?? t.created_at ?? 0, k = t.id + ':' + base
   // older than what we have read ourselves, or a token we only know from lists: the public source fills it
   const missing = t.source === 'api' ? true : !first.t || (first.t > from + 2 * step && first.t > made + 2 * base)
-  let more = coming.has(k)
+  let more = coming.has(k) || Date.now() < (later.get(k) ?? 0)
   if (!more && base !== 60 && missing && pool && Date.now() - (asked.get(k) ?? 0) > (t.source === 'api' ? 50_000 : 600_000)) {
     if (asked.size > 5000) asked.clear()
     asked.set(k, Date.now())
     more = true
-    coming.set(k, fetchCandles(t, base as 300 | 3600).catch(() => { asked.delete(k) }).finally(() => coming.delete(k)))
+    coming.set(k, fetchCandles(t, base as 300 | 3600)
+      .then(() => { later.delete(k) }, () => { asked.delete(k); later.set(k, Date.now() + 9000) }).finally(() => coming.delete(k)))
   }
-  if (more && first.n < 3) { await Promise.race([coming.get(k), new Promise(r => setTimeout(r, 6000))]); more = coming.has(k) }
+  if (coming.has(k) && first.n < 3) { await Promise.race([coming.get(k), new Promise(r => setTimeout(r, 6000))]); more = coming.has(k) || Date.now() < (later.get(k) ?? 0) }
   const rows = db.all<{ t: number; o: number; h: number; l: number; c: number; v: number }>('SELECT t,o,h,l,c,v FROM candles WHERE token=? AND step=? AND t>? ORDER BY t', t.id, base, from - step), out: number[][] = []
   for (const r of rows) {
     const at = r.t - (r.t % step), x = out[out.length - 1]

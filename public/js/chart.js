@@ -7,7 +7,7 @@ const base = `/api/v1/tokens/${t.chain}/${t.address}/candles`
 const young = t.created && Date.now() / 1000 - t.created < 5400
 let step = t.api ? (young ? 300 : 3600) : young ? 60 : t.created && Date.now() / 1000 - t.created < 172800 ? 300 : 900
 let rows = [], cap = false, wide = 9, back = 0, at = null, W = 0, H = 0, C = {}, ask_ = 0, moved = false
-const AXIS = 74, FOOT = 26
+const AXIS = 84, FOOT = 26
 
 if (t.api) $('[data-step="60"]', fig).remove()
 function colors() { const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim(); C = { ink: v('--ink'), soft: v('--ink-3'), line: v('--line'), up: v('--lamp'), upText: v('--lamp-text'), down: v('--down'), bg: v('--panel'), glow: v('--lamp-soft'), dark: v('--lamp-ink') } }
@@ -31,7 +31,7 @@ function draw() {
   let lo = Infinity, hi = 0, vol = 0
   for (const r of list) { lo = Math.min(lo, r[3]); hi = Math.max(hi, r[2]); vol = Math.max(vol, r[5]) }
   if (hi === lo) { hi *= 1.05; lo *= 0.95 }
-  const h = H - FOOT, top = 18, low = h * 0.79, Y = p => low - ((p - lo) / (hi - lo)) * (low - top)
+  const h = H - FOOT, top = W < 560 ? 58 : 44, low = h * 0.79, Y = p => low - ((p - lo) / (hi - lo)) * (low - top)
   g.font = '500 13.5px "Overused Grotesk", sans-serif'
   g.textBaseline = 'middle'
   g.lineWidth = 1
@@ -64,7 +64,7 @@ function draw() {
   read.textContent = `${clock(r[0], true)}   Open ${f(r[1])}  High ${f(r[2])}  Low ${f(r[3])}  Close ${f(r[4])}  ${ch >= 0 ? '+' : ''}${ch.toFixed(1)}%   Volume ${money(r[5])}`
 }
 
-async function load(s = step, quiet = false, again = 4) {
+async function load(s = step, quiet = false, again = 8) {
   step = s
   const me = ++ask_
   for (const b of $$('[data-step]', fig)) b.classList.toggle('on', +b.dataset.step === step)
@@ -74,10 +74,10 @@ async function load(s = step, quiet = false, again = 4) {
     if (me !== ask_) return
     const had = rows.length
     rows = j.candles
-    if (j.more && again) setTimeout(() => { if (me === ask_) load(step, true, again - 1) }, 2500)
+    if (j.more && again) setTimeout(() => { if (me === ask_) load(step, true, again - 1) }, 3500)
     if (!quiet || had * 3 < rows.length) { back = 0; wide = Math.max(4, Math.min(14, (W - AXIS) / Math.min(rows.length + 3, 110))) }
     none.hidden = rows.length > 0
-    if (!rows.length) none.textContent = j.more ? 'Getting the chart.' : 'No trades in this time. Try another one above.'
+    if (!rows.length) none.textContent = j.more ? (again ? 'Getting the chart.' : 'The source of this chart is busy. It comes as soon as it answers.') : 'No trades in this time. Try another one above.'
     draw()
   } catch (e) { if (me === ask_ && !quiet) { none.hidden = false; none.textContent = e.message } }
 }

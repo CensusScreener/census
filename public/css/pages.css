@@ -119,7 +119,8 @@ html[data-theme="light"] .tok__pic.unlit{filter:saturate(.5);opacity:.85}
 .curve u{display:block;height:100%;background:var(--lamp);transition:width .6s}
 .curve small{font-size:15px;color:var(--ink-3)}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
-.cols__main,.cols__side{display:grid;gap:20px;min-width:0}
+.cols__main,.cols__side{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;min-width:0}
+.side .none{padding:8px 0 4px}
 #dev:empty{display:none}
 .side{padding:22px 24px 24px}
 .side h2{font-weight:600;font-size:20px;line-height:1.25;letter-spacing:-.01em}
@@ -134,7 +135,8 @@ html[data-theme="light"] .tok__pic.unlit{filter:saturate(.5);opacity:.85}
 .steps button{padding:6px 10px;border-radius:4px;font-size:15px;font-weight:500;color:var(--ink-3);transition:color .2s,background-color .2s}
 .steps button:hover{color:var(--ink)}
 .steps button.on{color:var(--ink);background:var(--panel-2)}
-.chart__read{flex:1;min-width:0;font-size:14.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+.steps--v{margin-left:auto}
+.chart__read{position:absolute;z-index:1;left:16px;right:84px;top:9px;font-size:14.5px;line-height:1.4;color:var(--ink-2);white-space:pre;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 .chart__in{position:relative;height:440px}
 .chart canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair;touch-action:pan-y}
 .chart__none{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:var(--ink-2);font-size:16px}
@@ -455,14 +457,19 @@ dialog blockquote{margin:14px 0 0;padding:10px 14px;border-left:3px solid var(--
   .stats dd{font-size:16.5px;white-space:normal}
   .curve{grid-template-columns:1fr;gap:8px}
   .cols,.vote,.two-cols,.two-cols--even,.unlock,.edit,.devs{grid-template-columns:minmax(0,1fr)}
-  .chart__bar{flex-wrap:wrap;gap:6px 10px;padding:9px 8px}
-  .steps button{padding:7px 8px}
-  .chart__read{order:3;flex:1 1 100%;text-align:left;padding:0 8px;min-height:21px}
-  .steps--v{margin-left:auto}
+  .chart__bar{gap:4px;padding:9px 6px}
+  .steps button{padding:7px 6px;font-size:14.5px;white-space:nowrap}
+  .steps{gap:1px}
+  .cols__main,.cols__side{display:contents}
+  .cols__side>*{order:3}
+  #checks{order:1}
+  #tabs{order:2}
+  .trades li:nth-child(n+27){display:none}
+  .chart__read{left:10px;right:10px;top:7px;font-size:14px;white-space:pre-wrap}
   .chart__in{height:330px}
   .tabs__n{padding:0 14px;gap:20px}
   .tab{padding:0 14px 16px}
-  .trades li{grid-template-columns:minmax(0,1fr) 40px minmax(0,.9fr) minmax(0,1.1fr);gap:10px;font-size:15px}
+  .trades li{grid-template-columns:minmax(0,.8fr) 38px minmax(0,1fr) 98px;gap:10px;font-size:15px}
   .trades .c-am,.trades li>.c-pr{display:none}
   .holders li{grid-template-columns:24px minmax(0,1.4fr) minmax(0,.8fr) 62px;gap:10px;font-size:15px}
   .holders .c-am{display:none}

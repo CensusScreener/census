@@ -20,7 +20,7 @@ if (/^q\d+$/.test(want)) setTimeout(() => $('#' + want)?.scrollIntoView({ block:
 
 // ------------------------------------------------------------ checks, once the page is there
 const look = again => ask(`/part/checks/${path}`).then(r => {
-  if (r.soon && again) setTimeout(look, 8000, again - 1)
+  if (r.soon && again) setTimeout(look, 4000, again - 1)
   $('#ck').innerHTML = r.checks
   $('#dev').innerHTML = r.dev
   $('#holders').innerHTML = '<h2 class="vh">Holders</h2>' + r.holders
@@ -32,18 +32,18 @@ const look = again => ask(`/part/checks/${path}`).then(r => {
 look(4)
 
 // ------------------------------------------------------------ trades
-const list = $('#trades')
+const list = $('#tradelist')
 function line(r) {
   return make('li', { class: (r.buy ? 'is-buy' : 'is-sell') + ' new' }, make('time', { 'data-ts': r.ts }, ago(r.ts)), make('b', {}, r.buy ? 'Buy' : 'Sell'), make('span', { class: 'r' }, r.usd), make('span', { class: 'r c-am' }, `${r.amount} ${list.dataset.sym}`), make('span', { class: 'r c-pr' }, r.price), make('a', { class: 'r adr', href: r.tx, target: '_blank', rel: 'noopener noreferrer' }, r.wallet || 'Open'))
 }
 on('trades', l => {
   if (t.api) return
   $('#notrades')?.remove()
-  $('#trades .h').after(...l.map(line))
-  for (const x of $$('#trades li:not(.h)').slice(80)) x.remove()
+  $('#tradelist .h').after(...l.map(line))
+  for (const x of $$('#tradelist li:not(.h)').slice(80)) x.remove()
 })
 if (t.api) {
-  const fill = () => { if (!document.hidden) ask(`/part/trades/${path}`).then(r => { const b = $('#trades').parentElement; b.innerHTML = '<h2 class="vh">Trades</h2>' + r.trades; if (!$('#trades li:not(.h)')) { const n = $('#notrades'); if (n) n.textContent = 'No trades to show right now.' } }).catch(() => {}) }
+  const fill = () => { if (!document.hidden) ask(`/part/trades/${path}`).then(r => { const b = $('#trades'); b.innerHTML = '<h2 class="vh">Trades</h2>' + r.trades; if (!$('#tradelist li:not(.h)')) { const n = $('#notrades'); if (n) n.textContent = 'No trades to show right now.' } }).catch(() => {}) }
   fill()
   setInterval(fill, 45000)
 }

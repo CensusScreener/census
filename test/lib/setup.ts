@@ -20,6 +20,7 @@ writeFileSync(join(dir, 'config.json'), JSON.stringify(c))
 process.env.CENSUS_CONFIG = join(dir, 'config.json')
 process.env.CENSUS_DB = ':memory:'
 process.env.DATA_DIR = dir
+process.env.TRUST_PROXY = '1'
 
 // ---------------------------------------------------------------- the clock
 const real = Date.now.bind(Date)

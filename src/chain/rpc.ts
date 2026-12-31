@@ -94,30 +94,29 @@ export class Rpc {
   }
 
   /** One call. Throws RpcError when the chain itself says no, Error when no node could answer. */
-  async call<T = any>(method: string, params: unknown[] = [], timeout = 15_000): Promise<T> {
-    const [r] = await this.batch([{ method, params }], timeout)
+  async call<T = any>(method: string, params: unknown[] = [], timeout = 15_000, rounds = 3): Promise<T> {
+    const [r] = await this.batch([{ method, params }], timeout, rounds)
     if (r instanceof Error) throw r
     return r as T
   }
 
   /** Many calls, answers in the same order. A single failed one comes back as an Error in its place. */
-  async batch(calls: Call[], timeout = 15_000): Promise<unknown[]> {
+  async batch(calls: Call[], timeout = 15_000, rounds = 3): Promise<unknown[]> {
     const out: unknown[] = new Array(calls.length)
     const work: Promise<void>[] = []
     for (let i = 0; i < calls.length;) {
       const able = this.nodes.filter(n => this.can(n, calls[i]!))
       const size = Math.max(1, ...able.map(n => n.batch))
-      work.push(this.chunk(calls, i, Math.min(i + size, calls.length), out, timeout))
+      work.push(this.chunk(calls, i, Math.min(i + size, calls.length), out, timeout, rounds))
       i += size
     }
     await Promise.all(work)
     return out
   }
 
-  private async chunk(calls: Call[], from: number, to: number, out: unknown[], timeout: number) {
+  private async chunk(calls: Call[], from: number, to: number, out: unknown[], timeout: number, rounds: number) {
     let left = Array.from({ length: to - from }, (_, k) => from + k)
     let last = 'no node'
-    const rounds = 3
     for (let round = 0; round < rounds && left.length; round++) {
       const tried = new Set<Node>()
       while (left.length && tried.size < this.nodes.length) {

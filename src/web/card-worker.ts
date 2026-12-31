@@ -13,7 +13,7 @@ interface Set { size: number; up: number; glyphs: Record<string, number[]> }
 const sets = letters as unknown as Record<string, Set>
 const sheet = PNG.sync.read(readFileSync(join(here, 'card', 'letters.png')))
 
-export interface Card { name: string; line: string; price: string; change: string; down: boolean; facts: string; status: string; lit: boolean; picture: Uint8Array | null; mime: string }
+export interface Card { name: string; address: string; line: string; price: string; change: string; down: boolean; facts: string; status: string; lit: boolean; picture: Uint8Array | null; mime: string }
 
 let ground: Uint8Array | null = null
 /** The wall on the right, the page's own dark on the left where the words stand. */
@@ -71,7 +71,7 @@ function draw(c: Card | null): Buffer {
     write(o, 'name', 'Every token.', 72, 248, INK); write(o, 'name', 'And who still runs it.', 72, 334, INK)
     write(o, 'text', 'A free token screener for six chains.', 72, 452, SOFT)
   } else {
-    const name = canWrite('name', c.name) ? c.name : c.line.split(' on ')[0]!, clear = canWrite('name', name) ? name : 'Token'
+    const name = canWrite('name', c.name) ? c.name : c.line.split(' on ')[0]!, clear = canWrite('name', name) ? name : c.address
     if (c.picture) image(o, c.picture, c.mime, 72, 152, 120)
     write(o, 'name', clear, 220, 142, INK, 620)
     write(o, 'text', canWrite('text', c.line) ? c.line : c.line.slice(c.line.indexOf(' on ') + 4), 222, 228, SOFT, 640)

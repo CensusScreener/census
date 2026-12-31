@@ -80,7 +80,7 @@ export function percent(n: number | null | undefined, sign = false): string {
   if (n === null || n === undefined || !Number.isFinite(n)) return 'n/a'
   const a = Math.abs(n)
   const t = a >= 1000 ? Math.round(n).toLocaleString('en-US') : n.toFixed(a >= 100 ? 0 : a >= 0.95 || a === 0 ? 1 : 2)
-  return (sign && n > 0 ? '+' : '') + t.replace(/\.0+$/, '') + '%'
+  return (sign && n > 0 ? '+' : '') + (t.includes('.') ? t.replace(/\.?0+$/, '') : t) + '%'
 }
 
 export function ago(seconds: number, now = Date.now() / 1000): string {

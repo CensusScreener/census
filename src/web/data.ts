@@ -20,7 +20,7 @@ export function standing(t: Token): { text: string; lit: boolean } {
   if (p.released_at) return { text: roundOf(t.chain, t.address)?.state === 'open' ? 'Holders vote' : 'Nobody runs it', lit: false }
   return { text: p.label === 'dev' ? 'Dev paid' : p.label === 'holders' ? 'Holders paid' : 'Community paid', lit: true }
 }
-const tone = (n: number | null) => (n === null ? '' : n < 0 ? 'dn' : 'up')
+const tone = (n: number | null) => (n === null || Math.abs(n) < 0.005 ? '' : n < 0 ? 'dn' : 'up')
 
 /** The numbers of a row that move, already written out. The page puts them where they belong. */
 export function rowData(t: Token) {
@@ -42,7 +42,7 @@ const decimalsOf = (id: number) => about(id).decimals
 export function apiToken(t: Token) {
   const c = chainById.get(t.chain)!, s = standing(t)
   return {
-    chain: c.slug, chain_id: c.id, address: t.address, name: t.name, symbol: t.symbol, decimals: t.decimals, supply: t.supply, burned: t.gone, created_at: t.created_at,
+    id: t.id, chain: c.slug, chain_id: c.id, address: t.address, name: t.name, symbol: t.symbol, decimals: t.decimals, supply: t.supply, burned: t.gone, created_at: t.created_at,
     launchpad: t.pad, on_curve: t.pad_state === 'curve', curve_progress: t.pad_state === 'curve' ? t.pad_progress : null,
     price_usd: t.price, price_at: t.price_at, change_5m: t.ch5m, change_1h: t.ch1h, change_6h: t.ch6h, change_24h: t.ch24h, volume_24h_usd: t.vol24h, buys_24h: t.buys24h, sells_24h: t.sells24h, traders_24h: t.traders24h,
     liquidity_usd: t.liquidity, market_cap_usd: t.mcap, holders: t.holders, top10_percent: t.top10, page: { full: !!t.page, status: s.text }, source: t.source === 'api' ? 'geckoterminal' : 'chain', url: config.site.origin + pathOf(t),

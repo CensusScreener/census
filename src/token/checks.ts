@@ -268,10 +268,13 @@ async function solana(t: Token): Promise<Checks> {
   return { at: now(), list, top: top?.list ?? [], ...(soon ? { soon } : {}) }
 }
 
+let topRest = 0
 async function solanaTop(t: Token): Promise<{ sum: number; list: { wallet: string; share: number }[] } | null> {
   const rpc = rpcFor(chainById.get(SOLANA)!), supply = BigInt(t.supply)
-  if (supply <= 0n) return null
-  const r = await rpc.call<any>('getTokenLargestAccounts', [t.address])
+  // Many free nodes refuse this one question. Then the public count is used, and the node is left alone for a while.
+  if (supply <= 0n || Date.now() < topRest) return null
+  const r = await rpc.call<any>('getTokenLargestAccounts', [t.address], 5000, 1).catch(() => null)
+  if (!r) { topRest = Date.now() + 300_000; return null }
   const acc = r.value as { address: string; amount: string }[]
   const o = await rpc.call<any>('getMultipleAccounts', [acc.map(a => a.address), { encoding: 'jsonParsed' }])
   const owners: (string | null)[] = o.value.map((v: any) => v?.data?.parsed?.info?.owner ?? null)
