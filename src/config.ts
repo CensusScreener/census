@@ -44,7 +44,7 @@ export interface ChainConfig {
 
 export interface Config {
   site: { name: string; origin: string; github: string; x: string; npm?: boolean }
-  coin: { symbol: string; chain: number; address: string; buyUrl: string; burners: { address: string; fromBlock: number }[] }
+  coin: { symbol: string; chain: number; address: string; buyUrl: string; taxPercent: number; burners: { address: string; fromBlock: number }[] }
   prices: { pageOkb: string; questionOkb: string; callOkb: string; minPartOkb: string; slippageBps: number; deadlineSeconds: number }
   flap: { portal: string; wokb: string; dead: string }
   board: { pageSize: number; minLiquidityTrendingUsd: number; minTradersTrending: number; minLiquidityTopUsd: number; maxVolumeToLiquidity: number }
@@ -106,6 +106,8 @@ export const chainBySlug = new Map(config.chains.map(c => [c.slug, c]))
 export const SOLANA = config.relay.solana
 export const isSolana = (id: number) => id === SOLANA
 
+/** The coin's trading tax, said wherever the site explains what a payment does. */
+export const taxNote = () => (config.coin.taxPercent > 0 ? ` $${config.coin.symbol} has a trading tax of ${config.coin.taxPercent}%, and it applies to this buy as to any other.` : '')
 /** True once the coin and its burn contract are filled in. Until then every burn button leads to the page that explains it. */
 export const burnReady = () => config.coin.address !== '' && config.coin.burners.length > 0
 export const burner = () => config.coin.burners[config.coin.burners.length - 1]!

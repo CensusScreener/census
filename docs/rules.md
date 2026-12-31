@@ -18,7 +18,7 @@ Every number here comes from `config/census.json`. The site reads the same file,
 | Question | 0.02 |
 | Call | 0.02 |
 
-The OKB buys $CENSUS and the same transaction delivers what was bought to the dead wallet. A burn cannot be taken back, also not a part of a page that nobody finishes. The prices are fixed in the contract. A new price means a new contract, and pages half paid on the old one can still be finished there.
+The OKB buys $CENSUS and the same transaction delivers what was bought to the dead wallet. The coin's trading tax applies to this buy as to any other. A burn cannot be taken back, also not a part of a page that nobody finishes. The prices are fixed in the contract. A new price means a new contract, and pages half paid on the old one can still be finished there.
 
 If two people pay the last part at the same moment, the second one pays only what is still missing and gets the rest back. If nothing is missing, their transaction fails and only the network fee is gone.
 

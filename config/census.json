@@ -11,6 +11,7 @@
     "chain": 196,
     "address": "",
     "buyUrl": "",
+    "taxPercent": 3,
     "burners": []
   },
   "prices": {

@@ -1,5 +1,5 @@
 // The homepage. The board shows real tokens. The figures below it explain with invented ones.
-import { burnReady, config } from '../config.ts'
+import { burnReady, config, taxNote } from '../config.ts'
 import type { Token } from '../market/store.ts'
 import { exact, parseUnits, span } from '../util/num.ts'
 import { esc } from '../util/text.ts'
@@ -127,7 +127,7 @@ function checks(): string {
 
 function burns(): string {
   return html`<section class="floor floor--3" id="burns"><div class="wrap">
-    <div class="burn-head rv"><h2>The money buys ${coin()} and burns it. Census never holds it.</h2><p class="lede">Pages, questions and calls are all paid the same way. The payment buys ${coin()} on the market and burns it in the same transaction. Burned tokens are gone forever, and every burn leaves a public receipt.</p></div>
+    <div class="burn-head rv"><h2>Every payment buys ${coin()} and burns it.</h2><p class="lede">Pages, questions and calls are all paid the same way. The payment buys ${coin()} on the market and burns it in the same transaction. Burned tokens are gone forever, and every burn leaves a public receipt.</p></div>
     ${burnFigure(' rv')}</div></section>`
 }
 /** On the homepage it comes in while scrolling, on other pages it is simply there. */
@@ -137,7 +137,7 @@ export function burnFigure(how = ''): string {
       <div class="flow__nodes"><div><b>A wallet pays</b><span>For a page, a question or a call</span></div><div><b>It buys ${coin()}</b><span>On the open market</span></div><div><b>${coin()} is burned</b><span>Gone forever</span></div></div>
       <div class="flow__one"><span>One transaction</span></div>
       <ul class="blist"><li><span>Burned for</span><span>Token</span><span>Paid by</span><span>Receipt</span></li><li><b>Part of a page</b><span>Tallowbrook</span><span class="adr">0x91b2...e07c</span><span class="adr">0x18ac...02d1</span></li><li><b>A question</b><span>Quillmoth</span><span class="adr">0x52c1...7d03</span><span class="adr">0x2f90...a1c4</span></li><li><b>A call</b><span>Dovetail Yard</span><span class="adr">0x3fa9...d210</span><span class="adr">0x6d05...be72</span></li></ul>
-      <div class="flow__note"><div><b>No stop in between</b>The payment never rests in a wallet of ours.</div><div><b>Parts burn at once</b>When holders pay together, each part burns as it arrives.</div><div><b>Anyone can check</b>The receipt links to the transaction itself.</div></div></div>
+      <div class="flow__note"><div><b>No stop in between</b>Buying and burning are one transaction.</div><div><b>Parts burn at once</b>When holders pay together, each part burns as it arrives.</div><div><b>Anyone can check</b>The receipt links to the transaction itself.</div></div></div>
     <div class="rcpt" id="rcpt"><div class="ttl">Burn receipt <small>public</small></div>
       <ul><li><span>For</span><b>Part of Tallowbrook's page</b></li><li><span>Paid by</span><b class="adr">0x91b2...e07c</b></li><li><span>Paid</span><b>${share(30n)}</b></li><li><span>Bought</span><b>3,912.44 ${coin()}</b></li><li class="tot"><span>Burned</span><b>3,912.44 ${coin()}</b></li><li><span>Transaction</span><b class="adr">0x18ac...02d1</b></li><li><span>Time</span><b>31 Dec 2026, 14:02 UTC</b></li></ul>
       <p>Bought and burned in the same transaction.</p></div></figure>`
@@ -149,7 +149,7 @@ function rest(): string {
     ['Is the screener free?', 'Yes. Every token has a page with price, chart, trades, volume, liquidity, market cap and holders. Nobody pays to be listed and nobody pays to look.'],
     ['Which chains does Census cover?', 'X Layer first. Then Solana, Robinhood Chain, Ethereum, Base and BNB Chain.'],
     [`What does burning ${coin()} turn on?`, "The token's logo, banner, text and links. The price, the chart and the checks are on every page either way."],
-    ['Where does the money go?', `It buys ${coin()} and burns it in the same transaction. Census never holds it. Burned tokens are gone forever, and every burn has a public receipt.`],
+    ['Where does the money go?', `It buys ${coin()} and burns it in the same transaction.${taxNote()} Burned tokens are gone forever, and every burn has a public receipt.`],
     ['Can holders pay instead of the developer?', 'Yes. One person can pay for it all, or many holders can each burn a little until the page is paid in full. The page shows who paid and lists everybody who chipped in.'],
     ['What happens when a developer sells everything?', `Census follows the developer's wallet. If it has sold everything and stays empty for ${span(config.takeover.confirmSeconds)}, the page passes to the holders, who vote on who runs it. The history of who ran the page stays visible.`],
     ['Can a call or a question be removed?', 'A call, no. It keeps the price it was made at and its result is followed from there. A question is only taken down when it breaks the rules, and the reason stays in its place. A question without an answer stays on the page.'],
