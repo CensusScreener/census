@@ -13,7 +13,9 @@ if (t.api) $('[data-step="60"]', fig).remove()
 function colors() { const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim(); C = { ink: v('--ink'), soft: v('--ink-3'), line: v('--line'), up: v('--lamp'), upText: v('--lamp-text'), down: v('--down'), bg: v('--panel'), glow: v('--lamp-soft'), dark: v('--lamp-ink') } }
 function size() {
   const r = cv.parentElement.getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1)
+  const first = !W
   W = r.width; H = r.height
+  if (first) fit()
   cv.width = Math.round(W * d); cv.height = Math.round(H * d)
   g.setTransform(d, 0, 0, d, 0, 0)
   draw()
@@ -64,6 +66,8 @@ function draw() {
   read.textContent = `${clock(r[0], true)}   Open ${f(r[1])}  High ${f(r[2])}  Low ${f(r[3])}  Close ${f(r[4])}  ${ch >= 0 ? '+' : ''}${ch.toFixed(1)}%   Volume ${money(r[5])}`
 }
 
+let picked = false
+function fit() { if (W) wide = Math.max(4, Math.min(14, (W - AXIS) / Math.min(rows.length + 3, 110))) }
 async function load(s = step, quiet = false, again = 8) {
   step = s
   const me = ++ask_
@@ -74,8 +78,11 @@ async function load(s = step, quiet = false, again = 8) {
     if (me !== ask_) return
     const had = rows.length
     rows = j.candles
+    // a token too young for this step is shown in shorter ones, until somebody picks a step
+    const finer = { 900: 300, 300: t.api ? 0 : 60 }[step]
+    if (!picked && !quiet && !j.more && rows.length && rows.length < 6 && finer) return load(finer)
     if (j.more && again) setTimeout(() => { if (me === ask_) load(step, true, again - 1) }, 3500)
-    if (!quiet || had * 3 < rows.length) { back = 0; wide = Math.max(4, Math.min(14, (W - AXIS) / Math.min(rows.length + 3, 110))) }
+    if (!quiet || had * 3 < rows.length) { back = 0; fit() }
     none.hidden = rows.length > 0
     if (!rows.length) none.textContent = j.more ? (again ? 'Getting the chart.' : 'The source of this chart is busy. It comes as soon as it answers.') : 'No trades in this time. Try another one above.'
     draw()
@@ -110,7 +117,7 @@ const off = e => { fingers.delete(e.pointerId); if (!fingers.size) hold = null }
 cv.addEventListener('pointerup', off); cv.addEventListener('pointercancel', off)
 cv.addEventListener('pointerleave', e => { if (!hold || e.pointerType !== 'mouse') { off(e); at = null; draw() } })
 cv.addEventListener('wheel', e => { e.preventDefault(); if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) back -= e.deltaX / wide; else wide *= Math.exp(-e.deltaY * 0.0016); stay(); draw() }, { passive: false })
-for (const b of $$('[data-step]', fig)) b.addEventListener('click', () => load(+b.dataset.step))
+for (const b of $$('[data-step]', fig)) b.addEventListener('click', () => { picked = true; load(+b.dataset.step) })
 for (const b of $$('[data-show]', fig)) b.addEventListener('click', () => { cap = b.dataset.show === 'cap'; for (const x of $$('[data-show]', fig)) x.classList.toggle('on', x === b); draw() })
 if (!t.cap) $('.steps--v', fig).remove()
 

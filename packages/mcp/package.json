@@ -1,0 +1,13 @@
+{
+  "name": "census-client-mcp",
+  "version": "0.1.0",
+  "description": "MCP server for Census: lets an AI assistant look up tokens, read their checks and see what a developer did. Read only.",
+  "license": "MIT",
+  "type": "module",
+  "bin": { "census-client-mcp": "dist/index.js" },
+  "files": ["dist", "README.md", "LICENSE"],
+  "engines": { "node": ">=20" },
+  "scripts": { "build": "tsc -p tsconfig.json", "prepack": "npm run build" },
+  "dependencies": { "census-client": "0.1.0" },
+  "keywords": ["census", "mcp", "model context protocol", "tokens", "x layer", "solana"]
+}

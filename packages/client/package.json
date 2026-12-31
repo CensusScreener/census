@@ -1,0 +1,14 @@
+{
+  "name": "census-client",
+  "version": "0.1.0",
+  "description": "Typed client for the public API of Census, the token screener where a full page is unlocked by burning $CENSUS.",
+  "license": "MIT",
+  "type": "module",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "types": "./dist/index.d.ts",
+  "files": ["dist", "README.md", "LICENSE"],
+  "sideEffects": false,
+  "engines": { "node": ">=20" },
+  "scripts": { "build": "tsc -p tsconfig.json", "prepack": "npm run build" },
+  "keywords": ["census", "token screener", "x layer", "solana", "dex", "on-chain data"]
+}

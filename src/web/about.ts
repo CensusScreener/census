@@ -54,10 +54,10 @@ route('GET', '/developers', 'page', a => {
     <section class="fig side"><h2>Live updates</h2><p>One stream of server-sent events for up to 100 tokens, by the <code>id</code> the API gives, and for burns.</p><pre>curl -N '${esc(at)}/live?burns'</pre></section>
     ${npm ? html`<section class="fig side"><h2>In TypeScript or JavaScript</h2><pre>npm install census-client</pre><pre>import { Census } from 'census-client'
 
-const census = new Census()
+const census = new Census('${esc(at)}')
 const [first] = await census.tokens({ list: 'trending', chain: 'xlayer' })
 const checks = await census.checks(first.chain, first.address)</pre></section>
-    <section class="fig side"><h2>In your AI assistant</h2><p>The MCP server lets an assistant look tokens up, read the checks and see what a developer did. It only reads.</p><pre>npx census-client-mcp</pre></section>` : ''}
+    <section class="fig side"><h2>In your AI assistant</h2><p>The MCP server lets an assistant look tokens up, read the checks and see what a developer did. It only reads.</p><pre>CENSUS_URL=${esc(at)} npx census-client-mcp</pre></section>` : ''}
     <section class="fig side devs__all"><h2>All addresses</h2><p>Each one starts with <code>${esc(at)}/api/v1</code>. Chains are ${[...chainBySlug.keys()].map(x => `<code>${x}</code>`).join(', ')}.</p><dl class="paths">${calls.map(([a, t]) => `<div><dt><code>${esc(a)}</code></dt><dd>${t}</dd></div>`).join('')}</dl></section>
     ${config.site.github ? `<section class="fig side"><h2>The code</h2><p>Site, readers and burn contract are open source under the MIT licence.</p><a class="btn btn--line btn--sm" href="${esc(config.site.github)}"${outside(config.site.github)}>Open GitHub</a></section>` : ''}</div></div></section>`,
   })

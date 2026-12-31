@@ -15,7 +15,7 @@ const phone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (na
 function apps(kind) {
   const url = location.href, bare = url.replace(/^https?:\/\//, '')
   const okx = { name: 'OKX Wallet', href: 'https://web3.okx.com/download?deeplink=' + encodeURIComponent('okx://wallet/dapp/url?dappUrl=' + encodeURIComponent(url)) }
-  const phantom = { name: 'Phantom', href: `https://phantom.app/ul/browse/${encodeURIComponent(url)}?ref=${encodeURIComponent(location.origin)}` }
+  const phantom = { name: 'Phantom', href: `https://phantom.com/ul/browse/${encodeURIComponent(url)}?ref=${encodeURIComponent(location.origin)}` }
   return kind === 'evm' ? [okx, { name: 'MetaMask', href: 'https://link.metamask.io/dapp/' + bare }, phantom] : [phantom, okx, { name: 'Solflare', href: `https://solflare.com/ul/v1/browse/${encodeURIComponent(url)}?ref=${encodeURIComponent(location.origin)}` }]
 }
 const icon = s => (/^data:image\/(png|svg\+xml|jpeg|webp|gif)/.test(s ?? '') ? make('img', { src: s.trim(), alt: '' }) : null)

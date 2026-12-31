@@ -1,0 +1,11 @@
+.git
+node_modules
+data
+contracts
+designs
+private
+test
+docs
+packages
+.env*
+*.db*

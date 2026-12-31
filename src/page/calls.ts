@@ -14,7 +14,7 @@ export function whyNot(t: Token, caller: string | null, at = now(), self = 0): s
   if (!t.price || !t.price_at) return 'There is no price for this token yet.'
   if (at - t.price_at > 6 * 3600 && at >= now() - 60) return 'This token has not traded for hours.'
   if ((t.liquidity ?? 0) < c.minLiquidityUsd) return `Calls count from ${money(c.minLiquidityUsd)} of liquidity. This token has ${money(t.liquidity ?? 0)}.`
-  if (!t.created_at || at - t.created_at < c.minAgeMinutes * 60) return t.created_at ? `Calls count when a token is at least ${span(c.minAgeMinutes * 60)} old.` : null
+  if (t.created_at && at - t.created_at < c.minAgeMinutes * 60) return `Calls count when a token is at least ${span(c.minAgeMinutes * 60)} old.`
   if (t.holders !== null && t.holders < c.minHolders) return `Calls count from ${c.minHolders} holders. This token has ${t.holders}.`
   if (caller) {
     const last = db.get<Call>('SELECT * FROM calls WHERE chain=? AND token=? AND caller=? AND void IS NULL AND at>? AND id<>? ORDER BY id DESC LIMIT 1', t.chain, t.address, caller, at - c.sameTokenHours * 3600, self)

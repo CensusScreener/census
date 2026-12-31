@@ -5,6 +5,7 @@
 @font-face{font-family:"Overused Grotesk";src:url("/fonts/OverusedGrotesk-Bold.woff2") format("woff2");font-weight:700;font-display:swap}
 
 :root{
+  color-scheme:dark;
   --bg:#171012;--bg-2:#1c1416;--bg-3:#231a1c;--panel:#211719;--panel-2:#2b2023;--wall:#1b1315;
   --line:rgba(240,226,218,.12);--line-2:rgba(240,226,218,.24);
   --ink:#f3ebe4;--ink-2:#cbbdb7;--ink-3:#a39092;
@@ -13,6 +14,7 @@
   --pad:72px;--max:1296px;
 }
 html[data-theme="light"]{
+  color-scheme:light;
   --bg:#ece6e1;--bg-2:#e5ded8;--bg-3:#dcd3cd;--panel:#f6f2ee;--panel-2:#ece5e0;--wall:#d6ccc6;
   --line:rgba(40,26,30,.13);--line-2:rgba(40,26,30,.28);
   --ink:#221719;--ink-2:#4a3c40;--ink-3:#6a5a5f;

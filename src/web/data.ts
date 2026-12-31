@@ -29,9 +29,11 @@ export function rowData(t: Token) {
     v: money(t.vol24h), l: money(t.liquidity), c: money(t.mcap), n: count(t.holders), f: t.pad_state === 'curve' ? t.pad_progress : null, at: t.last_trade, tb: t.buys24h, ts: t.sells24h, tw: t.traders24h,
   }
 }
+/** Purchases made by the burn contract itself are named as what they are. */
+const ours = new Set(config.coin.burners.map(b => b.address))
 export function tradeData(r: any) {
   const c = chainById.get(tokenChain(r.token)!)!
-  return { ts: r.ts, buy: !!r.buy, usd: money(r.usd), amount: amount(units(BigInt(r.amount), decimalsOf(r.token))), price: price(r.price), raw: r.price, value: r.usd, wallet: r.wallet ? short(r.wallet) : '', w: r.wallet, tx: c.explorer + c.explorerTx + r.tx }
+  return { ts: r.ts, buy: !!r.buy, usd: money(r.usd), amount: amount(units(BigInt(r.amount), decimalsOf(r.token))), price: price(r.price), raw: r.price, value: r.usd, wallet: r.wallet ? (ours.has(r.wallet) ? 'A burn here' : short(r.wallet)) : '', w: r.wallet, tx: c.explorer + c.explorerTx + r.tx }
 }
 const meta = new Map<number, { chain: number; decimals: number }>()
 function about(id: number) { let m = meta.get(id); if (!m) { m = db.get('SELECT chain,decimals FROM tokens WHERE id=?', id)!; if (meta.size > 5000) meta.clear(); meta.set(id, m!) } return m! }

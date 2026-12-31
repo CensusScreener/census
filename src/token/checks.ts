@@ -17,7 +17,7 @@ import probe from './probe.json' with { type: 'json' }
 export type Mark = 'good' | 'mid' | 'bad' | 'none'
 export interface Check { id: string; title: string; mark: Mark; text: string; more?: string }
 /** `soon`: something slow is still on its way, so asking again in a moment gives more. */
-export interface Checks { at: number; list: Check[]; top: { wallet: string; share: number }[]; soon?: boolean }
+export interface Checks { /** curve or pool, and which pool: when that changes, everything is looked at again */ seen?: string; at: number; list: Check[]; top: { wallet: string; share: number }[]; soon?: boolean }
 
 const PROXY = '0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc'
 
@@ -318,13 +318,15 @@ export function saved(t: Token): Checks | null {
   if (i >= 0) c.list[i] = devCheck(t)
   return c
 }
+const seenAs = (t: Token) => `${t.pad_state ?? ''}:${t.pool ?? ''}`
 /** Fresh ones, at most every five minutes for one token, and once at a time. */
 export function checksFor(t: Token, maxAge = 300): Promise<Checks> {
   const have = saved(t)
-  if (have && now() - have.at < (have.soon ? 6 : maxAge)) return Promise.resolve(have)
+  if (have && have.seen === seenAs(t) && now() - have.at < (have.soon ? 6 : maxAge)) return Promise.resolve(have)
   let r = running.get(t.id)
   if (!r) {
-    r = make(t).then(c => { db.run('INSERT INTO checks VALUES(?,?,?) ON CONFLICT(token) DO UPDATE SET at=excluded.at, data=excluded.data', t.id, c.at, JSON.stringify(c)); return c }).finally(() => running.delete(t.id))
+    const seen = seenAs(t)
+    r = make(t).then(c => { c.seen = seen; db.run('INSERT INTO checks VALUES(?,?,?) ON CONFLICT(token) DO UPDATE SET at=excluded.at, data=excluded.data', t.id, c.at, JSON.stringify(c)); return c }).finally(() => running.delete(t.id))
     running.set(t.id, r)
   }
   return r
