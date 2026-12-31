@@ -129,7 +129,7 @@ let burned = 0
 export function burnLog(x: { kind: number; chain: number; token: string; sender: string; payer?: string; ref?: string; okb: bigint; burned?: bigint; contract?: string; id?: number; block?: number }) {
   const pad = (a: string) => ('0x' + a.replace('0x', '').padStart(64, '0')) as `0x${string}`
   const id = x.id ?? ++burned, block = x.block ?? head()
-  const topics = encodeEventTopics({ abi: burner.abi as Abi, eventName: 'Burned', args: { id: BigInt(id), page: pad('1'), sender: x.sender as any } as any })
+  const topics = encodeEventTopics({ abi: burner.abi as Abi, eventName: 'Burned', args: { id: BigInt(id), page: pad('1'), sender: x.sender as any } as any }) as string[]
   const data = encodeAbiParameters([{ type: 'uint8' }, { type: 'uint64' }, { type: 'bytes32' }, { type: 'bytes32' }, { type: 'bytes32' }, { type: 'uint256' }, { type: 'uint256' }], [x.kind, BigInt(x.chain), pad(x.token), pad(x.ref ?? '0'), pad(x.payer ?? x.sender), x.okb, x.burned ?? x.okb * 1000n])
   const l = { address: x.contract ?? BURNER, topics, data, blockNumber: h(block), blockTimestamp: h(timeOf(block)), logIndex: h(id), transactionHash: '0x' + id.toString(16).padStart(64, 'e'), removed: false }
   return l

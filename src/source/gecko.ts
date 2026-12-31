@@ -128,11 +128,13 @@ export async function fetchCandles(t: Token, step: 300 | 3600): Promise<void> {
   if (!p || p.key.startsWith('flap:')) return
   const unit = step === 300 ? 'minute?aggregate=5' : 'hour?aggregate=1'
   const j = await gecko(`/networks/${c.gecko}/pools/${p.key}/ohlcv/${unit}&limit=${step === 300 ? 576 : 720}&currency=usd&token=${t.address}`, true, step === 300 ? 60 : 600)
-  const rows: number[][] = j?.data?.attributes?.ohlcv_list ?? []
+  let rows: number[][] = j?.data?.attributes?.ohlcv_list ?? []
+  // For a token we count ourselves only the time before our own first candle is filled in.
+  if (t.source !== 'api') { const first = db.get<{ t: number | null }>('SELECT min(t) t FROM candles WHERE token=? AND step=?', t.id, step)?.t; if (first) rows = rows.filter(r => r[0]! < first) }
   db.tx(() => {
     for (const [at, o, h, l, cl, v] of rows) if (at && o) db.run('INSERT INTO candles(token,step,t,o,h,l,c,v) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT DO UPDATE SET o=excluded.o,h=excluded.h,l=excluded.l,c=excluded.c,v=excluded.v', t.id, step, at, o, h!, l!, cl!, v ?? 0)
   })
-  if (rows.length > 1) setToken(t, { spark: spark(rows.map(r => [r[0]!, r[4]!]), now()) })
+  if (rows.length > 1 && t.source === 'api') setToken(t, { spark: spark(rows.map(r => [r[0]!, r[4]!]), now()) })
 }
 function spark(rows: number[][], t: number): string | null {
   const day = rows.filter(r => r[0]! > t - 86400).sort((a, b) => a[0]! - b[0]!)

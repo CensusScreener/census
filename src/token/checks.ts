@@ -253,7 +253,7 @@ async function solana(t: Token): Promise<Checks> {
   if (!info) list.push({ id: 'sell', title: 'Can it be sold', mark: 'none', text: 'Not known yet.' })
   else if (stuck || frozen) list.push({ id: 'sell', title: 'Can it be sold', mark: 'bad', text: stuck ? 'No. The token cannot be moved.' : 'Not by default. New wallets start frozen.' })
   else if (freeze || delegate || hook) list.push({ id: 'sell', title: 'Can it be sold', mark: 'bad', text: freeze ? 'Only as long as nobody freezes your wallet.' : delegate ? 'Somebody can take it out of any wallet.' : 'Another program decides about every transfer.', more: 'That right is written into the token.' })
-  else list.push({ id: 'sell', title: 'Can it be sold', mark: 'good', text: people > 1 ? `Yes. ${people} wallets sold in the last trades.` : 'Yes. Nothing in the token stops a sale.', more: 'Nobody can freeze wallets or take tokens out of them.' })
+  else list.push({ id: 'sell', title: 'Can it be sold', mark: 'good', text: people > 1 ? `Yes. ${people} wallets sold in the last trades.` : 'Yes. Nothing in the token stops a sale.', more: 'The token has no right to freeze wallets or take tokens out of them.' })
   const fee = has('transferFeeConfig')?.newerTransferFee?.transferFeeBasisPoints
   if (info) list.push({ id: 'tax', title: 'Tax', mark: fee > 1500 ? 'bad' : fee > 500 ? 'mid' : 'good', text: fee ? `${percent(fee / 100)} on every transfer.` : '0% when you buy, 0% when you sell.', more: t.pad === 'pump' ? "Pump.fun's own trading fee comes on top." : "The pool's own fee comes on top." })
   list.push(await solanaPool(t).catch((): Check => ({ id: 'liquidity', title: LP, mark: 'none', text: 'Not known for this kind of pool.' })))
