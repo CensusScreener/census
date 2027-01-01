@@ -13,7 +13,12 @@
     "buyUrl": "https://flap.sh/xlayer/0x8d6AeD4F909a28292D4793E14d59D0569fab7777",
     "taxPercent": 3,
     "payoutFromOkb": "0.05",
-    "burners": []
+    "burners": [
+      {
+        "address": "0xf8b2cc2cba57d987aaead0bb5b4d6b324a1b3cab",
+        "fromBlock": 80060910
+      }
+    ]
   },
   "prices": {
     "pageOkb": "1",
@@ -104,7 +109,8 @@
     "pagePerMinute": 240,
     "apiPerMinute": 120,
     "writePerMinute": 20,
-    "streamsPerVisitor": 6, "sharePageMs": 2000
+    "streamsPerVisitor": 6,
+    "sharePageMs": 2000
   },
   "relay": {
     "url": "https://api.relay.link",

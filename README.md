@@ -18,7 +18,7 @@
 > [!NOTE]
 > $CENSUS is live on [Flap](https://flap.sh/xlayer/0x8d6AeD4F909a28292D4793E14d59D0569fab7777) on X Layer.
 > Coin `0x8d6AeD4F909a28292D4793E14d59D0569fab7777`
-> Burning it for full pages, questions and calls is switched on next.
+> Burn contract [`0xf8b2cc2cba57d987aaead0bb5b4d6b324a1b3cab`](https://www.oklink.com/x-layer/address/0xf8b2cc2cba57d987aaead0bb5b4d6b324a1b3cab)
 
 ## Three kinds of page
 
