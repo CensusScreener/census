@@ -71,7 +71,7 @@ route('GET', '/board', 'page', a => {
   return shell({
     title: `${NAMES[tab]} tokens${c ? ' on ' + c.name : ''} | Census`, path: '/board', quiet: Object.keys(p).some(k => !['tab', 'chain'].includes(k)),
     body: html`<section class="page"><div class="wrap wrap--wide"><header class="page__h"><h1>${c ? `Tokens on ${c.name}` : 'The screener'}</h1><p>${ABOUT[tab]}</p></header>${board(p, config.board.pageSize, true)}
-    <p class="src">Read from the chains by Census. Solana is powered by <a href="https://jup.ag" target="_blank" rel="noopener noreferrer">Jupiter</a>, BNB Chain by <a href="https://www.geckoterminal.com" target="_blank" rel="noopener noreferrer">GeckoTerminal</a>.</p></div></section>`,
+    <p class="src">Read from the chains by Census. Solana is powered by <a href="https://jup.ag" target="_blank" rel="noopener noreferrer">Jupiter</a>, the lists of BNB Chain by <a href="https://www.geckoterminal.com" target="_blank" rel="noopener noreferrer">GeckoTerminal</a>.</p></div></section>`,
   })
 })
 /** Only the rows, for the page to renew itself. */

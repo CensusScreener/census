@@ -35,7 +35,7 @@ A page says who paid for it: **Dev paid**, **Holders paid** or **Community paid*
 | X Layer | read from the chain, with the coins still on the curves of Flap and Xeno |
 | Robinhood Chain, Ethereum, Base | read from the chain |
 | Solana | lists, prices, holders and charts by Jupiter, Pump.fun curves and developer wallets read from the chain |
-| BNB Chain | lists by GeckoTerminal |
+| BNB Chain | prices from the trading pools every few seconds, lists, volume and charts by GeckoTerminal |
 
 Holders are counted by Census for every token it has seen from the first transfer. For older tokens the number comes from Jupiter, GoPlus or GeckoTerminal.
 

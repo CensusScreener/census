@@ -31,6 +31,8 @@ export interface ChainConfig {
   trade: string
   gecko: string
   stables: string[]
+  /** for a chain that comes from lists: its prices are read from the pools themselves. `coin` are pools of the chain's own coin against a dollar coin, `vaults` contracts that hold many pools */
+  live?: { everyMs: number; coin: { pool: string; stable: string }[]; vaults: string[] }
   /** where the dollar price of the chain's coin comes from */
   nativePrice?: { kind: 'v3' | 'v2' | 'feed'; address: string }
   factories: { address: string; kind: 'v2' | 'v3'; name: string }[]
@@ -88,6 +90,7 @@ function load(): Config {
     if (x.id !== c.relay.solana) {
       x.stables = x.stables.map(a => a.toLowerCase())
       x.wrapped = x.wrapped.toLowerCase()
+      if (x.live) x.live = { ...x.live, coin: x.live.coin.map(l => ({ pool: l.pool.toLowerCase(), stable: l.stable.toLowerCase() })), vaults: x.live.vaults.map(a => a.toLowerCase()) }
     }
   }
   if (process.env.SITE_ORIGIN) c.site.origin = process.env.SITE_ORIGIN.replace(/\/+$/, '')

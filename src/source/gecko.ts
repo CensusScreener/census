@@ -5,6 +5,7 @@ import { config, chainById, type ChainConfig } from '../config.ts'
 import { db } from '../db.ts'
 import { addPool, addToken, getToken, poolById, setPool, setToken, tokenById, type Token } from '../market/store.ts'
 import { score } from '../market/store.ts'
+import { moveBy, readLive } from '../chain/pools.ts'
 import { now } from '../util/num.ts'
 import { jupCandles, jupTokens } from './jupiter.ts'
 import { findPool, solanaTrades, takeJup } from './solana.ts'
@@ -88,7 +89,7 @@ export function takePools(c: ChainConfig, body: any): Token[] {
         ;[own, other, flip] = [other, own, true]
       }
       const n = names.get('token:' + (flip ? r.quote_token.data.id : r.base_token.data.id))
-      const price = f(flip ? a.quote_token_price_usd : a.base_token_price_usd)
+      let price = f(flip ? a.quote_token_price_usd : a.base_token_price_usd)
       const dexId = r.dex?.data?.id ?? '', dex = names.get('dex:' + dexId)?.name ?? dexId
       const made = a.pool_created_at ? Math.floor(Date.parse(a.pool_created_at) / 1000) : null
       const onCurve = dexId === 'pump-fun'
@@ -110,6 +111,12 @@ export function takePools(c: ChainConfig, body: any): Token[] {
         vol5m: f(a.volume_usd?.m5) ?? 0, vol1h: f(a.volume_usd?.h1) ?? 0, vol6h: f(a.volume_usd?.h6) ?? 0, vol24h: f(a.volume_usd?.h24) ?? 0,
         buys24h: f(tx.buys) ?? 0, sells24h: f(tx.sells) ?? 0, traders24h: f(tx.unique_traders) ?? Math.max(f(tx.buyers) ?? 0, f(tx.sellers) ?? 0), stats_at: t,
         last_trade: (f(a.transactions?.m5?.buys) ?? 0) + (f(a.transactions?.m5?.sells) ?? 0) > 0 ? t : (f(a.transactions?.h1?.buys) ?? 0) + (f(a.transactions?.h1?.sells) ?? 0) > 0 ? t - 1800 : k.last_trade ?? made,
+      }
+      // The price we read from the pool a moment ago is the newer one. What the list says around it is carried over to that price.
+      if (price && k.price && readLive(k.id, t)) {
+        Object.assign(patch, moveBy({ ch5m: patch.ch5m!, ch1h: patch.ch1h!, ch6h: patch.ch6h!, ch24h: patch.ch24h!, mcap: patch.mcap! }, k.price / price), { price: k.price, price_at: k.price_at, last_trade: Math.max(k.last_trade ?? 0, patch.last_trade ?? 0) || null })
+        if (flip) patch.mcap = k.mcap
+        price = k.price
       }
       if (made && (!k.created_at || made < k.created_at)) patch.created_at = made
       if (k.pad === 'pump' && !onCurve && k.pad_state !== 'dex') { patch.pad_state = 'dex'; patch.pad_progress = 100 }

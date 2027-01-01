@@ -3,6 +3,7 @@ import { burnReady, chainById, config, dataDir, port } from './config.ts'
 import { db } from './db.ts'
 import { EvmReader } from './chain/evm.ts'
 import { SolanaReader } from './chain/solana.ts'
+import { PoolPrices } from './chain/pools.ts'
 import { GeckoLists, refreshMany } from './source/gecko.ts'
 import { SolanaLists } from './source/solana.ts'
 import { HolderCounts } from './source/holders.ts'
@@ -41,8 +42,10 @@ const solanaLists = new SolanaLists()
 // Chains without a reader of their own come from the lists, Solana from its own. So does any chain whose reader has fallen behind, until it has caught up.
 const lists = new GeckoLists(() => config.chains.filter(c => (c.mode === 'api' && c.id !== config.relay.solana) || nodes.some(r => r.chain === c && (secondsBehind(r) > 600 || !r.head))))
 const holderCounts = new HolderCounts()
+// Where the lists say what there is, the price itself comes from the pools.
+const prices = config.chains.filter(c => c.mode === 'api' && c.live).map(c => new PoolPrices(c, watched))
 
-for (const r of [...nodes, ...solana, solanaLists, lists]) r.onTrades = tell
+for (const r of [...nodes, ...solana, solanaLists, lists, ...prices]) r.onTrades = tell
 holderCounts.onCount = tell
 burnReader.onBurn = b => tellBurn(apiBurn(b))
 listeners.add(tellPage)
@@ -74,7 +77,7 @@ every(30, 'open tokens', async () => {
 })
 
 setHealth(() => ({
-  chains: [...nodes.map(r => ({ chain: r.chain.slug, seconds_behind: Math.round(secondsBehind(r)), read_at: r.lastOkAt || null, ok: r.lastOkAt > 0 && Date.now() / 1000 - r.lastOkAt < 120 })), ...solana.map(r => ({ chain: r.chain.slug, seconds_behind: null, read_at: r.lastPoll || r.lastCreate || null, ok: true }))],
+  chains: [...nodes.map(r => ({ chain: r.chain.slug, seconds_behind: Math.round(secondsBehind(r)), read_at: r.lastOkAt || null, ok: r.lastOkAt > 0 && Date.now() / 1000 - r.lastOkAt < 120 })), ...solana.map(r => ({ chain: r.chain.slug, seconds_behind: null, read_at: r.lastPoll || r.lastCreate || null, ok: true })), ...prices.map(r => ({ chain: r.chain.slug, seconds_behind: r.lastOk ? Math.floor(Date.now() / 1000) - r.lastOk : null, read_at: r.lastOk || null, prices: r.count, ok: Date.now() / 1000 - r.lastOk < 120 }))],
   burns: burnReady() ? { read_at: burnReader.lastOkAt || null, ok: Date.now() / 1000 - burnReader.lastOkAt < 60 } : null,
 }))
 
@@ -83,6 +86,7 @@ const server = await serve(port, process.env.HOST)
 for (const r of nodes) void r.run()
 for (const r of solana) r.run()
 void lists.run()
+for (const r of prices) void r.run()
 if (solana.length) void solanaLists.run()
 holderCounts.run()
 if (burnReady()) void burnReader.run()
@@ -92,7 +96,7 @@ console.log(`Census runs on port ${port}, ${config.chains.length} chains, data i
 async function stop() {
   if (stopping) return
   stopping = true
-  for (const r of [...nodes, ...solana, solanaLists, lists, holderCounts, burnReader]) r.end()
+  for (const r of [...nodes, ...solana, solanaLists, lists, ...prices, holderCounts, burnReader]) r.end()
   stopLive()
   server.close()
   server.closeIdleConnections()

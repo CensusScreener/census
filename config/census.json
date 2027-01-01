@@ -590,6 +590,15 @@
       "explorerAddress": "/address/",
       "trade": "https://pancakeswap.finance/swap?chain=bsc&outputCurrency=",
       "gecko": "bsc",
+      "live": {
+        "everyMs": 3000,
+        "coin": [
+          { "pool": "0x172fcd41e0913e95784454622d1c3724f546f849", "stable": "0x55d398326f99059ff775485246999027b3197955" },
+          { "pool": "0x36696169c63e42cd08ce11f5deebbcebae652050", "stable": "0x55d398326f99059ff775485246999027b3197955" },
+          { "pool": "0x6fe9e9de56356f7edbfcbb29fab7cd69471a4869", "stable": "0x55d398326f99059ff775485246999027b3197955" }
+        ],
+        "vaults": ["0xa0ffb9c1ce1fe56963b0321b32e7a0302114058b", "0xd13dd3d6e93f276fafc9db9e6bb47c1180aee0c4"]
+      },
       "stables": [
         "0x55d398326f99059ff775485246999027b3197955",
         "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d"
