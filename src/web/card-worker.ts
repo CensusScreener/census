@@ -20,7 +20,7 @@ let ground: Uint8Array | null = null
 function base(): Uint8Array {
   if (ground) return ground
   const p = jpeg.decode(readFileSync(join(here, '..', '..', 'public', 'photos', 'second-dark.jpg')), { useTArray: true, maxMemoryUsageInMB: 600 })
-  const s = p.height / H, x0 = p.width - W * s, o = new Uint8Array(W * H * 4)
+  const s = p.height / H, x0 = p.width - (W + 90) * s, o = new Uint8Array(W * H * 4)
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     let r = 0, g = 0, b = 0, n = 0
     for (let v = Math.floor(y * s); v < (y + 1) * s && v < p.height; v++) for (let u = Math.floor(x0 + x * s); u < x0 + (x + 1) * s && u < p.width; u++) { const i = (v * p.width + u) * 4; r += p.data[i]!; g += p.data[i + 1]!; b += p.data[i + 2]!; n++ }
@@ -61,12 +61,12 @@ function image(o: Uint8Array, bytes: Uint8Array, mime: string, x: number, y: num
     put(o, x + u, y + v, c, a)
   }
 }
-function mark(o: Uint8Array, x: number, y: number, n: number) { box(o, x, y, n, n, LAMP); const w = Math.round(n / 13); box(o, x + Math.round((n - w) / 2), y, w, n, [33, 22, 10]); box(o, x, y + Math.round(n * 0.56), n, w, [33, 22, 10]) }
+const icon = readFileSync(join(here, '..', '..', 'public', 'icon-180.png'))
 
 function draw(c: Card | null): Buffer {
   const o = base().slice()
-  mark(o, 72, 60, 38)
-  write(o, 'text', 'Census', 126, 57, INK)
+  image(o, icon, 'image/png', 72, 56, 46)
+  write(o, 'text', 'Census', 132, 57, INK)
   if (!c) {
     write(o, 'name', 'Every token.', 72, 248, INK); write(o, 'name', 'And who still runs it.', 72, 334, INK)
     write(o, 'text', 'A free token screener for six chains.', 72, 452, SOFT)
@@ -75,11 +75,13 @@ function draw(c: Card | null): Buffer {
     if (c.picture) image(o, c.picture, c.mime, 72, 152, 120)
     write(o, 'name', clear, 220, 142, INK, 620)
     write(o, 'text', canWrite('text', c.line) ? c.line : c.line.slice(c.line.indexOf(' on ') + 4), 222, 228, SOFT, 640)
-    const x = write(o, 'price', c.price, 68, 310, INK, 760)
-    if (c.change) write(o, 'text', c.change, x + 26, 370, c.down ? DOWN : LAMP)
-    write(o, 'text', c.facts, 72, 446, SOFT, 800)
+    const x = write(o, 'price', c.price, 68, 310, INK, 720) + 26
+    // the window begins at 835, so a long price gets the short form of its change
+    const change = [c.change, c.change.replace(' in 24 hours', ' 24h'), c.change.split(' ')[0]!].find(t => x + width('text', t) < 812)
+    if (change) write(o, 'text', change, x, 370, c.down ? DOWN : LAMP)
+    write(o, 'text', c.facts, 72, 446, SOFT, 736)
     if (c.lit) box(o, 72, 540, 20, 20, LAMP); else { box(o, 72, 540, 20, 20, SOFT); box(o, 75, 543, 14, 14, NIGHT) }
-    write(o, 'text', c.status, 106, 527, INK, 760)
+    write(o, 'text', c.status, 106, 527, INK, 700)
   }
   return jpeg.encode({ width: W, height: H, data: o }, 90).data
 }

@@ -17,8 +17,8 @@ export const ICON = {
   copy: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7h9.500v9.500H7zM13 7V3.500H3.500V13H7"/></svg>',
   out: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4.500H4.500v11h11V12M11.500 4.500h4v4M15.300 4.700 9 11"/></svg>',
 }
-/** The mark lives in one file, public/logo.svg. It is the favicon and the app icon too. */
-export const logo = (size: number, id = '') => `<img class="mark"${id ? ` id="${id}"` : ''} src="${asset('logo.svg')}" width="${size}" height="${size}" alt="">`
+/** The letter of the logo, without its dark ground: the light parts take the colour of the text, so it reads in both themes. The logo with its ground is public/logo.svg and the icons. */
+export const logo = (size: number) => `<svg class="mark" viewBox="262 232 714 790" height="${size}" width="${Math.round(size * 0.904)}" aria-hidden="true"><path fill="currentColor" d="M825.1 733.7A202.8 202.8 0 0 1 653.5 847.0L653.5 1018.6A359.8 359.8 0 0 0 969.3 819.4L825.1 733.7ZM463.9 730.7L316.0 815.6A382.4 382.4 0 0 0 634.5 1017.8L634.5 846.2A215.5 215.5 0 0 1 463.9 730.7ZM307.2 800.0L455.6 715.0A221.0 221.0 0 0 1 468.6 517.0L324.5 432.0A361.9 361.9 0 0 0 307.2 800.0ZM335.8 417.4L478.3 501.7A221.2 221.2 0 0 1 652.9 400.6L652.5 235.0A376.4 376.4 0 0 0 335.8 417.4Z"/><path fill="#ea9945" d="M673.5 235.7L673.5 400.7A188.9 188.9 0 0 1 836.9 506.6L971.9 414.1A339.6 339.6 0 0 0 673.5 235.7Z"/></svg>`
 const link = (href: string, text: string, now: string) => `<a href="${href}"${now === href ? ' aria-current="page"' : ''}>${text}</a>`
 
 /** Where the coin can be bought. Before it exists the button leads to the page that explains it. */
@@ -29,14 +29,14 @@ export const burnHref = (path: string) => (burnReady() ? path : '/census')
 function header(now: string, home: boolean) {
   const gh = config.site.github || '/developers'
   return html`<header class="head${home ? '' : ' head--in'}">
-  <div class="head__l"><a class="brand" href="/">${logo(26, 'logo')}Census</a>
+  <div class="head__l"><a class="brand" href="/" aria-label="Census">${logo(38)}</a>
     <nav class="nav" aria-label="Main">${link('/board', 'Screener', now)}${link('/#pages', 'Pages', now)}${link('/takeover', 'Takeover', now)}${link('/burns', 'Burns', now)}${link('/#questions', 'Questions', now)}</nav></div>
   <div class="head__r"><a class="ico" href="${esc(gh)}" aria-label="GitHub"${outside(gh)}>${ICON.github}</a>${config.site.x ? `<a class="ico" href="${esc(config.site.x)}" aria-label="X"${outside(config.site.x)}>${ICON.x}</a>` : ''}
     <button class="ico toggle" id="theme" type="button" aria-label="Change theme">${ICON.sun}${ICON.moon}</button><a class="btn btn--lamp btn--sm" href="${esc(buyHref())}"${outside(buyHref())}>Buy $${config.coin.symbol}</a></div>
 </header>${home ? '' : `<nav class="strip" aria-label="Pages">${link('/board', 'Screener', now)}${link('/takeover', 'Takeover', now)}${link('/burns', 'Burns', now)}${link('/calls', 'Calls', now)}${link('/watchlist', 'Watchlist', now)}</nav>`}`
 }
 const footer = () => html`<footer class="foot"><div class="wrap">
-  <a class="brand" href="/">${logo(22)}Census</a>
+  <a class="brand" href="/">${logo(24)}Census</a>
   <nav aria-label="All pages"><a href="/board">Screener</a><a href="/watchlist">Watchlist</a><a href="/takeover">Takeover</a><a href="/burns">Burns</a><a href="/calls">Calls</a><a href="/docs">Docs</a><a href="/developers">Developers</a><a href="/terms">Terms</a>${config.site.github ? `<a href="${esc(config.site.github)}"${outside(config.site.github)}>GitHub</a>` : ''}${config.site.x ? `<a href="${esc(config.site.x)}"${outside(config.site.x)}>X</a>` : ''}</nav>
   <p>Tokens can lose all their value. You trade at your own risk.</p></div></footer>`
 
