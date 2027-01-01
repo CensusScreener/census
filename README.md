@@ -1,4 +1,6 @@
-<p align="center"><picture><source media="(prefers-color-scheme: light)" srcset="docs/img/home-light.webp"><img src="docs/img/home-dark.webp" alt="The homepage of Census. An old house front with lit and dark windows, and the words: Every token. And who still runs it." width="100%"></picture></p>
+<p align="center"><a href="https://censusscreener.fun"><picture><source media="(prefers-color-scheme: light)" srcset="docs/img/home-light.webp"><img src="docs/img/home-dark.webp" alt="The homepage of Census. An old house front with lit and dark windows, and the words: Every token. And who still runs it." width="100%"></picture></a></p>
+
+<p align="center"><a href="https://censusscreener.fun"><b>censusscreener.fun</b></a> &nbsp;·&nbsp; <a href="https://x.com/CensusScreener">X</a></p>
 
 **Census is a token screener for six chains that also shows who runs each token's page.** Price, chart, trades, holders and checks are free for every token. The full page with logo, text and links comes on when $CENSUS is burned for it. When a developer has sold everything, the page goes to the holders, and they vote on who runs it next.
 
@@ -117,8 +119,8 @@ The code is in [`src/token/dev.ts`](src/token/dev.ts) and [`src/page/takeover.ts
 Everything the pages show can be read without an account.
 
 ```sh
-curl "$CENSUS_URL/api/v1/tokens?list=trending&chain=xlayer&limit=5"
-curl "$CENSUS_URL/api/v1/tokens/xlayer/0xToken/checks"
+curl "https://censusscreener.fun/api/v1/tokens?list=trending&chain=xlayer&limit=5"
+curl "https://censusscreener.fun/api/v1/tokens/xlayer/0xToken/checks"
 ```
 
 <details><summary><b>All paths</b></summary>
@@ -142,7 +144,7 @@ curl "$CENSUS_URL/api/v1/tokens/xlayer/0xToken/checks"
 **[packages/client](packages/client)** is a typed client without dependencies.
 
 ```ts
-const census = new Census(process.env.CENSUS_URL!)
+const census = new Census('https://censusscreener.fun')
 const [first] = await census.tokens({ list: 'trending', chain: 'xlayer' })
 const { checks } = await census.checks(first.chain, first.address)
 ```
