@@ -1,16 +1,15 @@
 // How many wallets hold a token. For tokens seen from their first transfer Census counts itself (token/ledger.ts).
 // For all others a public source is asked ahead of time, for the rows people see first, and again every few hours:
-// Jupiter for Solana, GoPlus for the EVM chains it counts, GeckoTerminal for X Layer and for what the others do not know.
+// GoPlus for the EVM chains it counts, GeckoTerminal for X Layer and for what GoPlus does not know. Solana's come with its lists (source/solana.ts).
 import { config, type ChainConfig } from '../config.ts'
 import { list, TABS } from '../market/lists.ts'
 import { setToken, tokenById, type Token } from '../market/store.ts'
 import { fetchInfo } from './gecko.ts'
-import { jupHolders } from './jupiter.ts'
 
 const GOPLUS = 'https://api.gopluslabs.io/api/v1/token_security'
 const AGAIN = 6 * 3600_000, MISSED = 3600_000
-type Source = 'jupiter' | 'goplus' | 'gecko'
-const first = (c: ChainConfig): Source => (c.id === config.relay.solana ? 'jupiter' : [1, 56, 8453, 4663].includes(c.id) ? 'goplus' : 'gecko')
+type Source = 'goplus' | 'gecko'
+const first = (c: ChainConfig): Source => ([1, 56, 8453, 4663].includes(c.id) ? 'goplus' : 'gecko')
 
 export async function goplusHolders(chain: number, address: string): Promise<number | null> {
   const r = await fetch(`${GOPLUS}/${chain}?contract_addresses=${address}`, { signal: AbortSignal.timeout(10_000) })
@@ -25,14 +24,14 @@ export class HolderCounts {
   private stop = false
   /** When a token is asked about next, and where. */
   private next = new Map<number, { at: number; from: Source }>()
-  private jobs: Record<Source, Token[]> = { jupiter: [], goplus: [], gecko: [] }
+  private jobs: Record<Source, Token[]> = { goplus: [], gecko: [] }
 
   end() { this.stop = true }
 
   /** What is due: the first rows of every list of every chain that Census does not count itself, rows without a number first. */
   plan() {
-    const t = Date.now(), seen = new Set<number>(), none: Token[][] = [], old: Token[][] = []
-    for (const c of config.chains) {
+    const t = Date.now(), seen = new Set<number>(), none: Token[][] = [], old: Token[][] = [], chains = config.chains.filter(c => c.id !== config.relay.solana)
+    for (const c of chains) {
       const a: Token[] = [], b: Token[] = []
       for (const tab of TABS) for (const row of list({ tab, chain: c.id, n: tab === 'trending' ? 100 : 50 })) {
         if (row.ledger || seen.has(row.id) || t < (this.next.get(row.id)?.at ?? 0)) continue
@@ -41,9 +40,9 @@ export class HolderCounts {
       }
       none.push(a); old.push(b)
     }
-    this.jobs = { jupiter: [], goplus: [], gecko: [] }
+    this.jobs = { goplus: [], gecko: [] }
     // the chains take turns, so none waits for another
-    for (const rows of [none, old]) for (let i = 0; rows.some(r => i < r.length); i++) rows.forEach((r, k) => { const x = r[i]; if (x) this.jobs[this.next.get(x.id)?.from ?? first(config.chains[k]!)].push(x) })
+    for (const rows of [none, old]) for (let i = 0; rows.some(r => i < r.length); i++) rows.forEach((r, k) => { const x = r[i]; if (x) this.jobs[this.next.get(x.id)?.from ?? first(chains[k]!)].push(x) })
     if (this.next.size > 20_000) this.next.clear()
   }
 
@@ -56,12 +55,6 @@ export class HolderCounts {
     this.onCount?.([t.id])
   }
 
-  async jupiter() {
-    const part = this.jobs.jupiter.splice(0, 100)
-    if (!part.length) return
-    const got = await jupHolders(part.map(t => t.address))
-    for (const t of part) this.book(t, got.get(t.address) ?? null, 'jupiter')
-  }
   async goplus() {
     const t = this.jobs.goplus.shift()
     if (t) this.book(t, await goplusHolders(t.chain, t.address), 'goplus')
@@ -83,7 +76,6 @@ export class HolderCounts {
   }
   run() {
     void this.loop(async () => this.plan(), 45, 45)
-    void this.loop(() => this.jupiter(), 5, 20)
     void this.loop(() => this.goplus(), 4, 12)
     void this.loop(() => this.gecko(), 12, 30)
   }

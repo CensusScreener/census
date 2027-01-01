@@ -28,7 +28,7 @@ const above = (a: Ask, k: string) => { const x = Number(a.query.get(k)); return 
 const chainOf = (a: Ask) => { const s = a.query.get('chain'); if (!s) return undefined; const c = chainBySlug.get(s); if (!c) throw new Refused('Unknown chain. Use one of: ' + [...chainBySlug.keys()].join(', ') + '.'); return c }
 const tok = (a: Ask) => findToken(a.params[0]!, a.params[1]!)
 
-route('GET', V + '/chains', 'api', () => give(config.chains.map(c => ({ chain: c.slug, id: c.id, name: c.name, coin: c.native, read_from: c.mode === 'node' ? 'chain' : 'geckoterminal' })), 300))
+route('GET', V + '/chains', 'api', () => give(config.chains.map(c => ({ chain: c.slug, id: c.id, name: c.name, coin: c.native, read_from: c.mode === 'node' ? 'chain' : c.id === config.relay.solana ? 'jupiter' : 'geckoterminal' })), 300))
 route('GET', V + '/tokens', 'api', a => {
   const tab = (a.query.get('list') ?? 'trending') as Tab
   if (!TABS.includes(tab)) throw new Refused('Unknown list. Use one of: ' + TABS.join(', ') + '.')

@@ -2,7 +2,7 @@
 import { burnReady, chainById, config, isSolana } from '../config.ts'
 import { db } from '../db.ts'
 import { sameTicker } from '../market/lists.ts'
-import type { Token } from '../market/store.ts'
+import { poolById, type Token } from '../market/store.ts'
 import { LABEL, contentRows, ownWallets, pageOf, paidBy, pagePrice, shown, type Page } from '../page/pages.ts'
 import { roundOf } from '../page/takeover.ts'
 import { historyOf } from '../page/history.ts'
@@ -128,7 +128,7 @@ route('GET', '/t/:chain/:address', 'page', async a => {
     title: `${name} (${t.symbol}) ${price(t.price)} on ${c.name} | Census`, path: base, card: `/card${base.slice(2)}.jpg`,
     about: `${name} on ${c.name}: price ${price(t.price)}, market cap ${money(t.mcap)}, liquidity ${money(t.liquidity)}, ${t.holders ? count(t.holders) + ' holders, ' : ''}checks, and who runs its page.`,
     scripts: ['chart', 'token', 'sign', 'burn'],
-    data: { token: { id: t.id, chain: c.slug, chainId: t.chain, address: t.address, name, symbol: t.symbol, solana: isSolana(t.chain), price: t.price, cap: t.mcap, path: base, api: t.source === 'api', created: t.created_at } },
+    data: { token: { id: t.id, chain: c.slug, chainId: t.chain, address: t.address, name, symbol: t.symbol, solana: isSolana(t.chain), price: t.price, cap: t.mcap, path: base, api: t.source === 'api', created: t.created_at, ...listed(t) } },
     body: html`${s?.content.banner ? `<div class="banner"><img src="/img/${s.content.banner}" alt=""></div>` : ''}
 <section class="page page--token${s?.content.banner ? ' has-banner' : ''}"><div class="wrap wrap--wide">
   <header class="tok">${pic(t, 'tok__pic', 84)}
@@ -162,6 +162,9 @@ function reportable(t: Token): string {
   for (const q of questions(t.chain, t.address, 20)) if (!q.removed) o.push(['question|' + q.id, `The question "${[...q.body].slice(0, 40).join('')}"`])
   return o.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join('')
 }
+
+/** Where the browser can ask for the chart itself, for tokens Census only knows from the lists. Solana charts come over our own server. */
+function listed(t: Token) { const p = t.source === 'api' && !isSolana(t.chain) && t.pool ? poolById(t.pool) : undefined; return p && /^0x[0-9a-f]{40,64}$/.test(p.key) ? { list: chainById.get(t.chain)!.gecko, pool: p.key } : {} }
 
 /** The slow parts, asked for by the page when it is open: fresh checks and the developer's record. */
 route('GET', '/part/checks/:chain/:address', 'api', async a => {

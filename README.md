@@ -32,7 +32,7 @@ A page says who paid for it: **Dev paid**, **Holders paid** or **Community paid*
 |:--|:--|
 | X Layer | read from the chain, with the coins still on the curves of Flap and Xeno |
 | Robinhood Chain, Ethereum, Base | read from the chain |
-| Solana | lists by GeckoTerminal, charts by Jupiter, Pump.fun curves and developer wallets read from the chain |
+| Solana | lists, prices, holders and charts by Jupiter, Pump.fun curves and developer wallets read from the chain |
 | BNB Chain | lists by GeckoTerminal |
 
 Holders are counted by Census for every token it has seen from the first transfer. For older tokens the number comes from Jupiter, GoPlus or GeckoTerminal.
@@ -231,6 +231,6 @@ Hosting, daily copies and how the burn contract is deployed are in **[docs/runni
 
 ## Licence
 
-[MIT](LICENSE). The typeface is Overused Grotesk under the [SIL Open Font License](public/fonts/LICENSE.txt), and the picture model has [its own licence](models/pictures/LICENSE). Market lists for Solana and BNB Chain are powered by [GeckoTerminal](https://www.geckoterminal.com).
+[MIT](LICENSE). The typeface is Overused Grotesk under the [SIL Open Font License](public/fonts/LICENSE.txt), and the picture model has [its own licence](models/pictures/LICENSE). Solana is powered by [Jupiter](https://jup.ag), and the lists of BNB Chain by [GeckoTerminal](https://www.geckoterminal.com).
 
 Tokens can lose all their value. You trade at your own risk.

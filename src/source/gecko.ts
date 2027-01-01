@@ -6,7 +6,8 @@ import { db } from '../db.ts'
 import { addPool, addToken, getToken, poolById, setPool, setToken, tokenById, type Token } from '../market/store.ts'
 import { score } from '../market/store.ts'
 import { now } from '../util/num.ts'
-import { jupCandles } from './jupiter.ts'
+import { jupCandles, jupTokens } from './jupiter.ts'
+import { findPool, solanaTrades, takeJup } from './solana.ts'
 
 const KEY = process.env.GECKO_KEY ?? ''
 const BASE = KEY ? 'https://pro-api.coingecko.com/api/v3/onchain' : 'https://api.geckoterminal.com/api/v2'
@@ -140,6 +141,10 @@ const INC = 'include=base_token,quote_token,dex'
 
 /** The pools of one token, best first. Used when somebody opens or looks for a token we do not have. */
 export async function fetchToken(c: ChainConfig, address: string, urgent = true): Promise<Token | undefined> {
+  if (c.id === config.relay.solana) {
+    const t = takeJup(await jupTokens([address]).catch(() => []))[0]
+    if (t) { if (!t.pool) await findPool(t).catch(() => {}); return t }
+  }
   const j = await gecko(`/networks/${c.gecko}/tokens/${address}/pools?${INC}&page=1`, urgent, 45)
   if (j) takePools(c, j)
   return getToken(c.id, address)
@@ -189,6 +194,7 @@ function spark(rows: number[][], t: number): string | null {
 const small = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0; return h % 1_000_000_000 }
 export async function fetchTrades(t: Token): Promise<void> {
   const c = chainById.get(t.chain)!, p = t.pool ? poolById(t.pool) : undefined
+  if (c.id === config.relay.solana && (await solanaTrades(t).catch(() => 0))) return
   if (!p) return
   const j = await gecko(`/networks/${c.gecko}/pools/${p.key}/trades?token=${t.address}`, true, 25)
   db.tx(() => {
@@ -219,6 +225,7 @@ export async function fetchInfo(t: Token, urgent = true): Promise<Info | null> {
 
 /** Prices for up to 30 tokens in one call. */
 export async function refreshMany(c: ChainConfig, addresses: string[]): Promise<void> {
+  if (c.id === config.relay.solana) { const l = await jupTokens(addresses.slice(0, 30)).catch(() => []); if (l.length) { takeJup(l); return } }
   const j = await gecko(`/networks/${c.gecko}/tokens/multi/${addresses.slice(0, 30).join(',')}?include=top_pools`, false, 30)
   const pools = (j?.included ?? []).filter((i: any) => i.type === 'pool')
   if (pools.length) takePools(c, { data: pools, included: (j.data ?? []).map((d: any) => ({ type: 'token', id: d.id, attributes: d.attributes })) })
@@ -248,8 +255,8 @@ export class GeckoLists {
           } catch { /* the next round tries again */ }
         }
         if (!this.round) continue
-        // charts for the first rows that have none yet, one a round, and more where they come from Jupiter
-        const many = c.id === config.relay.solana ? 12 : KEY || this.round % 2 ? 1 : 0
+        // charts for the first rows that have none yet, one a round
+        const many = KEY || this.round % 2 ? 1 : 0
         const bare = db.all<{ id: number }>("SELECT id FROM tokens WHERE chain=? AND source='api' AND score>0 AND (spark IS NULL OR spark LIKE '~%' OR stats_at-3600>coalesce((SELECT max(t) FROM candles WHERE token=tokens.id AND step=3600),0)) ORDER BY score DESC LIMIT ?", c.id, many)
         for (const b of bare) { const t = tokenById(b.id); if (t) await fetchCandles(t, 3600).catch(() => {}) }
       }

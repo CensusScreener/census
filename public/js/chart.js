@@ -68,14 +68,28 @@ function draw() {
 
 let picked = false
 function fit() { if (W) wide = Math.max(4, Math.min(14, (W - AXIS) / Math.min(rows.length + 3, 110))) }
+/** For a token that stands only in the public lists, this browser asks the list for the chart itself. Every visitor then has a line of their own. */
+const got = new Map()
+function direct(s) {
+  const u = { 300: 'minute?aggregate=5', 900: 'minute?aggregate=15', 3600: 'hour?aggregate=1', 14400: 'hour?aggregate=4', 86400: 'day?aggregate=1' }[s]
+  if (!t.list || !u) return null
+  const old = got.get(s)
+  if (old && Date.now() - old.at < 60000) return old.v
+  const v = fetch(`https://api.geckoterminal.com/api/v2/networks/${t.list}/pools/${t.pool}/ohlcv/${u}&limit=800&currency=usd&token=${t.address}`, { referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(9000) })
+    .then(r => (r.ok ? r.json() : null)).then(j => (j?.data?.attributes?.ohlcv_list ?? []).filter(r => r.every(Number.isFinite)).sort((a, b) => a[0] - b[0])).catch(() => [])
+  got.set(s, { at: Date.now(), v })
+  v.then(l => { if (!l.length) got.delete(s) })
+  return v
+}
 async function load(s = step, quiet = false, again = 8) {
   step = s
   const me = ++ask_
   for (const b of $$('[data-step]', fig)) b.classList.toggle('on', +b.dataset.step === step)
   if (!quiet) { none.hidden = false; none.textContent = 'Getting the chart.'; rows = []; draw() }
   try {
-    const j = await ask(`${base}?step=${step}&limit=800`)
+    const own = direct(step), j = await ask(`${base}?step=${step}&limit=800`)
     if (me !== ask_) return
+    if (own && j.more) { const l = await own; if (me !== ask_) return; if (l.length > j.candles.length) { j.candles = l; j.more = false } }
     const had = rows.length
     rows = j.candles
     // a token too young for this step is shown in shorter ones, until somebody picks a step

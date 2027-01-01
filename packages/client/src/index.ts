@@ -9,9 +9,9 @@ export interface Token {
   launchpad: string | null; on_curve: boolean; curve_progress: number | null
   price_usd: number | null; price_at: number | null; change_5m: number | null; change_1h: number | null; change_6h: number | null; change_24h: number | null
   volume_24h_usd: number; buys_24h: number; sells_24h: number; traders_24h: number; liquidity_usd: number | null; market_cap_usd: number | null; holders: number | null; top10_percent: number | null
-  page: { full: boolean; status: string }; source: 'chain' | 'geckoterminal'; url: string
+  page: { full: boolean; status: string }; source: 'chain' | 'jupiter' | 'geckoterminal'; url: string
 }
-export interface ChainInfo { chain: Chain; id: number; name: string; coin: string; read_from: 'chain' | 'geckoterminal' }
+export interface ChainInfo { chain: Chain; id: number; name: string; coin: string; read_from: 'chain' | 'jupiter' | 'geckoterminal' }
 export interface Trade { at: number; side: 'buy' | 'sell'; usd: number; amount: string; price_usd: number; wallet: string | null; tx: string; url: string }
 export interface Candles { step: Step; candles: [time: number, open: number, high: number, low: number, close: number, volume: number][]; /** Older ones are on their way. Ask again in a few seconds. */ more: boolean }
 export interface Holders { holders: number | null; top10_percent: number | null; counted_by: 'census' | 'public source' | null; biggest: { wallet: string; amount?: string; percent: number | null }[] }

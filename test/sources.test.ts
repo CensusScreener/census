@@ -3,9 +3,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { config } from '../src/config.ts'
 import { db } from '../src/db.ts'
-import { addPool, addToken, forget, setToken, tokenById, type Token } from '../src/market/store.ts'
-import { fetchCandles, geckoReset } from '../src/source/gecko.ts'
+import { addPool, addToken, forget, getToken, setToken, tokenById, type Token } from '../src/market/store.ts'
+import { fetchCandles, fetchTrades, geckoReset } from '../src/source/gecko.ts'
 import { HolderCounts } from '../src/source/holders.ts'
+import { SolanaLists, takeJup } from '../src/source/solana.ts'
 import { jupReset } from '../src/source/jupiter.ts'
 
 const SOL = config.relay.solana, real = globalThis.fetch
@@ -34,23 +35,47 @@ test('when Jupiter does not answer, the chart comes from GeckoTerminal', async (
   await fetchCandles(t, 3600)
   assert.equal(db.get<{ v: number }>('SELECT v FROM candles WHERE token=? AND step=3600', t.id)!.v, 7)
 })
-test('holders are filled in for listed rows, in one call for Solana and one by one elsewhere', async () => {
+const jup = (id: string, x: object = {}) => ({ id, name: 'J', symbol: 'J', decimals: 6, usdPrice: 2, liquidity: 50_000, mcap: 2_000_000, holderCount: 111, firstPool: { id: addr(true), createdAt: '2026-12-01T00:00:00Z' }, stats5m: { numBuys: 3, numSells: 1 }, stats1h: { priceChange: 4, buyVolume: 10, sellVolume: 20 }, stats24h: { priceChange: -7, buyVolume: 1000, sellVolume: 500, numBuys: 90, numSells: 60, numTraders: 70 }, ...x })
+test('Solana rows take price, volume and holders from Jupiter, and a row it does not know leaves the lists', async () => {
   db.run('DELETE FROM tokens'); forget()
-  const a = row(SOL), b = row(SOL), e = row(1), x = row(196), own = row(196, { ledger: 1, holders: 12 }), h = new HolderCounts(), told: number[] = []
+  const a = row(SOL, { price: 99, holders: null }), lost = row(SOL), l = new SolanaLists(), fresh = addr(true), curve = addr(true)
+  sources(u => (/tokens\/v2\/toptrending/.test(u) ? [jup(fresh, { holderCount: 5 }), jup(curve, { launchpad: 'pump.fun' })] : /tokens\/v2\/search/.test(u) ? [jup(a.address), jup('somebody else')] : undefined))
+  await l.round()
+  const t = tokenById(a.id)!
+  assert.deepEqual([t.price, t.holders, t.vol24h, t.vol1h, t.ch24h, t.traders24h, t.mcap, t.last_trade], [2, 111, 1500, 30, -7, 70, 2_000_000, now()])
+  assert.ok(t.score > 0)
+  assert.equal(tokenById(lost.id)!.score, 0)
+  assert.equal(getToken(SOL, fresh)!.holders, 5)
+  assert.equal(getToken(SOL, curve), undefined, 'a coin on the curve is entered by the reader of the chain')
+  assert.equal(getToken(SOL, 'somebody else'), undefined)
+})
+test('our own reading of a curve is not replaced by an older price from a list', () => {
+  const t = row(SOL, { pad: 'pump', pad_state: 'curve', price: 5, price_at: now() })
+  takeJup([jup(t.address) as any]); assert.equal(tokenById(t.id)!.price, 5); assert.equal(tokenById(t.id)!.vol24h, 1500)
+  takeJup([jup(t.address, { graduatedPool: addr(true) }) as any]); assert.equal(tokenById(t.id)!.price, 2); assert.equal(tokenById(t.id)!.pad_state, 'dex')
+})
+test('Solana trades are booked once, with exact amounts', async () => {
+  const t = row(SOL, { decimals: 6 })
+  sources(u => (/v1\/txs/.test(u) ? { txs: [{ type: 'buy', usdVolume: 3, usdPrice: 2, amount: 1.5, traderAddress: 'W', txHash: 'H', actionId: '488591472000301010', timestamp: new Date(now() * 1000).toISOString() }] } : undefined))
+  await fetchTrades(t); await fetchTrades(t)
+  const r = db.all<{ block: number; amount: string; buy: number }>('SELECT block,amount,buy FROM trades WHERE token=?', t.id)
+  assert.equal(r.length, 1); assert.deepEqual([r[0]!.block, r[0]!.amount, r[0]!.buy], [488591472, '1500000', 1])
+})
+test('holders are filled in for listed rows, one by one', async () => {
+  db.run('DELETE FROM tokens'); forget()
+  const e = row(1), x = row(196), own = row(196, { ledger: 1, holders: 12 }), h = new HolderCounts(), told: number[] = []
   h.onCount = l => told.push(...l)
   sources(u => {
-    if (/lite-api\.jup/.test(u)) return [{ id: a.address, holderCount: 111 }, { id: b.address, holderCount: 222 }, { id: 'somebody else', holderCount: 9 }]
     if (/gopluslabs.*token_security\/1\?/.test(u)) return { code: 1, result: { [e.address]: { holder_count: '333' } } }
     if (/geckoterminal.*x-layer.*info/.test(u)) return { data: { attributes: { holders: { count: 444 } } } }
   })
-  h.plan(); await h.jupiter(); await h.goplus(); await h.gecko()
-  assert.deepEqual([a, b, e, x, own].map(t => tokenById(t.id)!.holders), [111, 222, 333, 444, 12])
-  assert.deepEqual(told.sort(), [a.id, b.id, e.id, x.id].sort())
-  assert.equal(asked.filter(u => /jup/.test(u)).length, 1)
+  h.plan(); await h.goplus(); await h.gecko()
+  assert.deepEqual([e, x, own].map(t => tokenById(t.id)!.holders), [333, 444, 12])
+  assert.deepEqual(told.sort(), [e.id, x.id].sort())
   // nothing is asked twice until hours have passed
-  asked.length = 0; h.plan(); await h.jupiter(); await h.goplus(); await h.gecko(); assert.equal(asked.length, 0)
-  travel(7 * 3600); for (const t of [a, b, e, x]) setToken(t, { last_trade: now() })
-  h.plan(); await h.jupiter(); assert.equal(asked.length, 1)
+  asked.length = 0; h.plan(); await h.goplus(); await h.gecko(); assert.equal(asked.length, 0)
+  travel(7 * 3600); for (const t of [e, x]) setToken(t, { last_trade: now() })
+  h.plan(); await h.goplus(); assert.equal(asked.length, 1)
 })
 test('a token the first source does not know is asked at the second, and a number that is there is never wiped', async () => {
   const t = row(8453, { score: 99 }), h = new HolderCounts()
