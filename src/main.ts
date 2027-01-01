@@ -4,6 +4,7 @@ import { db } from './db.ts'
 import { EvmReader } from './chain/evm.ts'
 import { SolanaReader } from './chain/solana.ts'
 import { GeckoLists, refreshMany } from './source/gecko.ts'
+import { HolderCounts } from './source/holders.ts'
 import { BurnReader } from './burn/indexer.ts'
 import { tokenById } from './market/store.ts'
 import { pruneSome } from './market/prune.ts'
@@ -36,8 +37,10 @@ const burnReader = new BurnReader(() => coinReader?.native ?? null)
 const secondsBehind = (r: EvmReader) => (r.behind * r.chain.blockMs) / 1000
 // Chains without a reader of their own come from the lists. So does any chain whose reader has fallen behind, until it has caught up.
 const lists = new GeckoLists(() => config.chains.filter(c => c.mode === 'api' || nodes.some(r => r.chain === c && (secondsBehind(r) > 600 || !r.head))))
+const holderCounts = new HolderCounts()
 
 for (const r of [...nodes, ...solana, lists]) r.onTrades = tell
+holderCounts.onCount = tell
 burnReader.onBurn = b => tellBurn(apiBurn(b))
 listeners.add(tellPage)
 setPay(() => coinReader?.native ?? null, burnReady() ? burnReader : null)
@@ -76,6 +79,7 @@ const server = await serve(port, process.env.HOST)
 for (const r of nodes) void r.run()
 for (const r of solana) r.run()
 void lists.run()
+holderCounts.run()
 if (burnReady()) void burnReader.run()
 void warmPhotos()
 console.log(`Census runs on port ${port}, ${config.chains.length} chains, data in ${dataDir}${burnReady() ? '' : ', the coin is not set yet'}`)
@@ -83,7 +87,7 @@ console.log(`Census runs on port ${port}, ${config.chains.length} chains, data i
 async function stop() {
   if (stopping) return
   stopping = true
-  for (const r of [...nodes, ...solana, lists, burnReader]) r.end()
+  for (const r of [...nodes, ...solana, lists, holderCounts, burnReader]) r.end()
   stopLive()
   server.close()
   server.closeIdleConnections()

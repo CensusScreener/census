@@ -32,8 +32,10 @@ function header(now: string, home: boolean) {
   <div class="head__l"><a class="brand" href="/" aria-label="Census">${logo(38)}</a>
     <nav class="nav" aria-label="Main">${link('/board', 'Screener', now)}${link('/#pages', 'Pages', now)}${link('/takeover', 'Takeover', now)}${link('/burns', 'Burns', now)}${link('/#questions', 'Questions', now)}</nav></div>
   <div class="head__r"><a class="ico" href="${esc(gh)}" aria-label="GitHub"${outside(gh)}>${ICON.github}</a>${config.site.x ? `<a class="ico" href="${esc(config.site.x)}" aria-label="X"${outside(config.site.x)}>${ICON.x}</a>` : ''}
-    <button class="ico toggle" id="theme" type="button" aria-label="Change theme">${ICON.sun}${ICON.moon}</button><a class="btn btn--lamp btn--sm" href="${esc(buyHref())}"${outside(buyHref())}>Buy $${config.coin.symbol}</a></div>
-</header>${home ? '' : `<nav class="strip" aria-label="Pages">${link('/board', 'Screener', now)}${link('/takeover', 'Takeover', now)}${link('/burns', 'Burns', now)}${link('/calls', 'Calls', now)}${link('/watchlist', 'Watchlist', now)}</nav>`}`
+    <button class="ico toggle" id="theme" type="button" aria-label="Change theme">${ICON.sun}${ICON.moon}</button><a class="btn btn--lamp btn--sm" href="${esc(buyHref())}"${outside(buyHref())}>Buy $${config.coin.symbol}</a>
+    <button class="burger" id="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button></div>
+</header>
+<nav class="menu" id="menu" aria-label="Menu" hidden>${[['/board', 'Screener'], ['/#pages', 'Pages'], ['/takeover', 'Takeover'], ['/burns', 'Burns'], ['/#questions', 'Questions'], ['/calls', 'Calls'], ['/watchlist', 'Watchlist'], ['/docs', 'Docs']].map(([h, n]) => link(h!, n!, now)).join('')}</nav>${home ? '' : `<nav class="strip" aria-label="Pages">${link('/board', 'Screener', now)}${link('/takeover', 'Takeover', now)}${link('/burns', 'Burns', now)}${link('/calls', 'Calls', now)}${link('/watchlist', 'Watchlist', now)}</nav>`}`
 }
 const footer = () => html`<footer class="foot"><div class="wrap">
   <a class="brand" href="/">${logo(24)}Census</a>

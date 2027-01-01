@@ -32,8 +32,10 @@ A page says who paid for it: **Dev paid**, **Holders paid** or **Community paid*
 |:--|:--|
 | X Layer | read from the chain, with the coins still on the curves of Flap and Xeno |
 | Robinhood Chain, Ethereum, Base | read from the chain |
-| Solana | lists by GeckoTerminal, Pump.fun curves and developer wallets read from the chain |
+| Solana | lists by GeckoTerminal, charts by Jupiter, Pump.fun curves and developer wallets read from the chain |
 | BNB Chain | lists by GeckoTerminal |
+
+Holders are counted by Census for every token it has seen from the first transfer. For older tokens the number comes from Jupiter, GoPlus or GeckoTerminal.
 
 Trending is ranked by how many different wallets trade a token. Volume counts only as far as the liquidity carries it, and a buy and sell in one transaction counts as nothing.
 
@@ -209,7 +211,7 @@ The first start reads the last 24 hours of each chain, which takes some minutes.
 
 | Folder | What is in it |
 |:--|:--|
-| [`src/chain`](src/chain) [`src/source`](src/source) | readers for the chains and for GeckoTerminal |
+| [`src/chain`](src/chain) [`src/source`](src/source) | readers for the chains and for the public sources |
 | [`src/market`](src/market) | pools, trades, candles and the lists |
 | [`src/token`](src/token) | holders, checks and what a developer did |
 | [`src/burn`](src/burn) | quotes, receipts and payments from other chains |

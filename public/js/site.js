@@ -43,6 +43,22 @@ $('#theme')?.addEventListener('click', () => {
 })
 if (document.documentElement.dataset.theme === 'light') $('meta[name=theme-color]').content = '#ece6e1'
 
+// ------------------------------------------------------------ menu on phones
+const burger = $('#burger'), menu = $('#menu')
+function openMenu(on) {
+  menu.hidden = !on
+  burger.setAttribute('aria-expanded', String(on))
+  burger.setAttribute('aria-label', on ? 'Close the menu' : 'Menu')
+  document.documentElement.classList.toggle('menu-on', on)
+  if (on) scrollTo({ top: 0, behavior: 'instant' })
+}
+if (burger && menu) {
+  burger.addEventListener('click', () => openMenu(menu.hidden))
+  menu.addEventListener('click', e => { if (e.target.closest('a')) openMenu(false) })
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !menu.hidden) { openMenu(false); burger.focus() } })
+  matchMedia('(min-width: 901px)').addEventListener('change', e => { if (e.matches) openMenu(false) })
+}
+
 // ------------------------------------------------------------ copying and sharing
 document.addEventListener('click', async e => {
   const c = e.target.closest('[data-copy]')

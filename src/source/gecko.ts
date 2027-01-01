@@ -3,9 +3,10 @@
 // With GECKO_KEY (a paid CoinGecko plan) the same questions go to their paid address, with far more room.
 import { config, chainById, type ChainConfig } from '../config.ts'
 import { db } from '../db.ts'
-import { addPool, addToken, getToken, poolById, setPool, setToken, type Token } from '../market/store.ts'
+import { addPool, addToken, getToken, poolById, setPool, setToken, tokenById, type Token } from '../market/store.ts'
 import { score } from '../market/store.ts'
 import { now } from '../util/num.ts'
+import { jupCandles } from './jupiter.ts'
 
 const KEY = process.env.GECKO_KEY ?? ''
 const BASE = KEY ? 'https://pro-api.coingecko.com/api/v3/onchain' : 'https://api.geckoterminal.com/api/v2'
@@ -155,13 +156,16 @@ export async function searchPools(q: string, c?: ChainConfig): Promise<Token[]> 
   return out
 }
 
-/** Candles for a token we do not count ourselves. */
+/** Candles for a token we do not count ourselves. Solana comes from Jupiter, which answers at once. */
 export async function fetchCandles(t: Token, step: 300 | 3600): Promise<void> {
   const c = chainById.get(t.chain)!, p = t.pool ? poolById(t.pool) : undefined
+  if (c.id === config.relay.solana) { const rows = await jupCandles(t.address, step).catch(() => []); if (rows.length) return keepCandles(t, step, rows) }
   if (!p || p.key.startsWith('flap:')) return
   const unit = step === 300 ? 'minute?aggregate=5' : 'hour?aggregate=1'
   const j = await gecko(`/networks/${c.gecko}/pools/${p.key}/ohlcv/${unit}&limit=${step === 300 ? 576 : 720}&currency=usd&token=${t.address}`, true, step === 300 ? 60 : 600)
-  let rows: number[][] = j?.data?.attributes?.ohlcv_list ?? []
+  keepCandles(t, step, j?.data?.attributes?.ohlcv_list ?? [])
+}
+function keepCandles(t: Token, step: number, rows: number[][]) {
   // For a token we count ourselves only the time before our own first candle is filled in.
   if (t.source !== 'api') { const first = db.get<{ t: number | null }>('SELECT min(t) t FROM candles WHERE token=? AND step=?', t.id, step)?.t; if (first) rows = rows.filter(r => r[0]! < first) }
   db.tx(() => {
@@ -209,7 +213,7 @@ export async function fetchInfo(t: Token, urgent = true): Promise<Info | null> {
   const flag = (v: unknown) => (v === 'yes' || v === true ? true : v === 'no' || v === false ? false : null)
   const top = shareOf(a.holders?.distribution_percentage?.top_10)
   const info: Info = { holders: f(a.holders?.count), top10: top, honeypot: flag(a.is_honeypot), mint: flag(a.mint_authority), freeze: flag(a.freeze_authority), at: now() }
-  if (!t.ledger) setToken(t, { holders: info.holders, top10: info.top10 })
+  if (!t.ledger) setToken(t, { holders: info.holders ?? t.holders, top10: info.top10 })
   return info
 }
 
@@ -223,7 +227,6 @@ export async function refreshMany(c: ChainConfig, addresses: string[]): Promise<
 export class GeckoLists {
   private stop = false
   private round = 0
-  private tried = new Set<number>()
   private chains: () => ChainConfig[]
   onTrades: ((ids: number[]) => void) | null = null
   constructor(chains: () => ChainConfig[]) { this.chains = chains }
@@ -245,17 +248,10 @@ export class GeckoLists {
           } catch { /* the next round tries again */ }
         }
         if (!this.round) continue
-        // charts for the first rows that have none yet, one a round
-        const bare = db.get<{ id: number }>("SELECT id FROM tokens WHERE chain=? AND source='api' AND score>0 AND (spark IS NULL OR spark LIKE '~%' OR stats_at-3600>coalesce((SELECT max(t) FROM candles WHERE token=tokens.id AND step=3600),0)) ORDER BY score DESC LIMIT 1", c.id)
-        const t = (KEY || this.round % 2) && bare && getToken(c.id, db.get<{ address: string }>('SELECT address FROM tokens WHERE id=?', bare.id)!.address)
-        if (t) await fetchCandles(t, 3600).catch(() => {})
-        // and the number of holders for rows that stand high and have none
-        for (const r of db.all<{ id: number; address: string }>('SELECT id,address FROM tokens WHERE chain=? AND holders IS NULL AND ledger=0 AND score>0 ORDER BY score DESC LIMIT 60', c.id).filter(r => !this.tried.has(r.id)).slice(0, KEY ? 5 : this.round % 2 ? 0 : 1)) {
-          if (this.tried.size > 5000) this.tried.clear()
-          this.tried.add(r.id)
-          const k = getToken(c.id, r.address)
-          if (k) await fetchInfo(k, false).catch(() => {})
-        }
+        // charts for the first rows that have none yet, one a round, and more where they come from Jupiter
+        const many = c.id === config.relay.solana ? 12 : KEY || this.round % 2 ? 1 : 0
+        const bare = db.all<{ id: number }>("SELECT id FROM tokens WHERE chain=? AND source='api' AND score>0 AND (spark IS NULL OR spark LIKE '~%' OR stats_at-3600>coalesce((SELECT max(t) FROM candles WHERE token=tokens.id AND step=3600),0)) ORDER BY score DESC LIMIT ?", c.id, many)
+        for (const b of bare) { const t = tokenById(b.id); if (t) await fetchCandles(t, 3600).catch(() => {}) }
       }
       this.round++
       await new Promise(r => setTimeout(r, this.round === 1 ? 1000 : Math.max(1000, 45_000 - (Date.now() - started))))

@@ -74,7 +74,7 @@ export async function candlesOf(t: Token, step: number, max = 500) {
 route('GET', V + '/tokens/:chain/:address/candles', 'api', async a => { const t = await tok(a), step = Number(a.query.get('step') ?? 300); return give({ step, ...await candlesOf(t, step, n(a, 'limit', 1000, 500)) }, 1) })
 route('GET', V + '/tokens/:chain/:address/holders', 'api', async a => {
   const t = await tok(a), supply = BigInt(t.supply) - BigInt(t.gone)
-  return give({ holders: t.holders, top10_percent: t.top10, counted_by: t.ledger ? 'census' : t.source === 'api' ? 'geckoterminal' : null, biggest: t.ledger ? biggest(t, n(a, 'limit', 100, 20)).map(h => ({ wallet: h.wallet, amount: h.amount, percent: supply > 0n ? bps(h.amount, supply) / 100 : null })) : (saved(t)?.top ?? []).map(h => ({ wallet: h.wallet, percent: h.share })) }, 15)
+  return give({ holders: t.holders, top10_percent: t.top10, counted_by: t.ledger ? 'census' : t.holders === null ? null : 'public source', biggest: t.ledger ? biggest(t, n(a, 'limit', 100, 20)).map(h => ({ wallet: h.wallet, amount: h.amount, percent: supply > 0n ? bps(h.amount, supply) / 100 : null })) : (saved(t)?.top ?? []).map(h => ({ wallet: h.wallet, percent: h.share })) }, 15)
 })
 route('GET', V + '/tokens/:chain/:address/checks', 'api', async a => { const t = await tok(a); await devFresh(t).catch(() => {}); const c = await checksFor(t); return give({ read_at: c.at, checks: (saved(t) ?? c).list.map(x => ({ id: x.id, title: x.title, mark: x.mark, text: x.text, more: x.more ?? null })) }, 30) })
 route('GET', V + '/tokens/:chain/:address/developer', 'api', async a => {

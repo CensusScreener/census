@@ -14,7 +14,7 @@ export interface Token {
 export interface ChainInfo { chain: Chain; id: number; name: string; coin: string; read_from: 'chain' | 'geckoterminal' }
 export interface Trade { at: number; side: 'buy' | 'sell'; usd: number; amount: string; price_usd: number; wallet: string | null; tx: string; url: string }
 export interface Candles { step: Step; candles: [time: number, open: number, high: number, low: number, close: number, volume: number][]; /** Older ones are on their way. Ask again in a few seconds. */ more: boolean }
-export interface Holders { holders: number | null; top10_percent: number | null; counted_by: 'census' | 'geckoterminal' | null; biggest: { wallet: string; amount?: string; percent: number | null }[] }
+export interface Holders { holders: number | null; top10_percent: number | null; counted_by: 'census' | 'public source' | null; biggest: { wallet: string; amount?: string; percent: number | null }[] }
 export interface Check { id: string; title: string; mark: string; text: string; more: string | null }
 export interface Checks { read_at: number; checks: Check[] }
 export interface DeveloperMove { kind: string; amount: string; from: string; to: string | null; at: number | null; tx: string }

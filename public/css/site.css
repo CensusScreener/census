@@ -68,6 +68,7 @@ h3{font-weight:600;font-size:24px;line-height:1.2;letter-spacing:-.01em}
 html[data-theme="light"] .toggle .sun{display:none}
 html[data-theme="light"] .toggle .moon{display:block}
 .head .btn{margin-left:14px}
+.burger,.menu{display:none}
 
 /* hero. The words stand on the empty wall of the photo: it is the left 52 percent of the width and the lowest 44 percent of the height.
    --pw is the width the photo is shown in, --f the size of the headline, --need the height the words take. When the wall is lower than that, the photo moves up by --lift. */
@@ -426,6 +427,17 @@ details p{padding:0 60px 26px 0;color:var(--ink-2);font-size:18px;max-width:38em
   .head .mark{width:29px;height:32px}
   .ico{width:34px;height:36px}
   .head .btn{margin-left:6px;height:38px;padding:0 13px;font-size:15px}
+  .burger{display:flex;flex-direction:column;justify-content:center;align-items:flex-end;gap:5px;width:38px;height:44px;padding:0}
+  .burger i{width:23px;height:2px;border-radius:1px;background:currentColor;transition:transform .28s cubic-bezier(.2,.7,.2,1),opacity .2s}
+  .menu-on .burger i:nth-child(1){transform:translateY(7px) rotate(45deg)}
+  .menu-on .burger i:nth-child(2){opacity:0}
+  .menu-on .burger i:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+  .menu-on,.menu-on body{overflow:hidden}
+  .menu-on .head{z-index:31;color:var(--ink)}
+  .menu:not([hidden]){display:block;position:fixed;inset:0;z-index:30;overflow-y:auto;background:var(--bg);padding:84px var(--pad) 40px;animation:menuIn .25s ease both}
+  .menu a{display:block;padding:15px 0;font-weight:600;font-size:25px;letter-spacing:-.015em;line-height:1.2;color:var(--ink);border-bottom:1px solid var(--line)}
+  .menu a[aria-current]{color:var(--lamp-text)}
+  @keyframes menuIn{from{opacity:0}}
   .hero{--low:40px;--need:calc(var(--f)*1.96 + 312px)}
   .hero__sub{font-size:18px;margin-top:18px}
   .hero__cta{margin-top:26px;flex-direction:column;align-items:stretch}
@@ -522,6 +534,17 @@ details p{padding:0 60px 26px 0;color:var(--ink-2);font-size:18px;max-width:38em
   .foot .wrap{grid-template-columns:1fr;gap:22px}
   .foot p{text-align:left}
 }
+/* Phones: five whole columns of windows from edge to edge, under the menu and not behind it. Below them the wall is empty, and there the words stand. */
+@media (max-width:700px){
+  .hero,.close{--pw:193.4vw;--f:min(calc((100vw - 2*var(--pad))/8.7),54px);height:auto;min-height:0;overflow:hidden}
+  .hero{padding:calc(70px + 67.4vw + 30px) var(--pad) 12px}
+  .close{padding:calc(67.4vw + 30px) var(--pad) 56px}
+  .hero::before,.hero::after,.close::before,.close::after{display:none}
+  .hero__photo,.close__photo{bottom:auto;top:0;-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 3%,#000 66%,transparent 98%);mask-image:linear-gradient(to bottom,transparent 0,#000 3%,#000 66%,transparent 98%)}
+  .hero__photo{top:70px}
+  .hero__text,.close__text{position:relative;left:auto;right:auto;bottom:auto}
+}
+@media (max-width:349px){.head a.ico{display:none}.split>*,.checks>*{min-width:0}.pool__list li b,.pool__list li{font-size:15px}.pool{padding:18px 12px}}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
   html{scroll-behavior:auto}
