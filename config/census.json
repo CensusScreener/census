@@ -12,6 +12,7 @@
     "address": "",
     "buyUrl": "",
     "taxPercent": 3,
+    "payoutFromOkb": "0.05",
     "burners": []
   },
   "prices": {

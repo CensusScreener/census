@@ -7,6 +7,7 @@ import { GeckoLists, refreshMany } from './source/gecko.ts'
 import { SolanaLists } from './source/solana.ts'
 import { HolderCounts } from './source/holders.ts'
 import { BurnReader } from './burn/indexer.ts'
+import { payOut } from './burn/payout.ts'
 import { tokenById } from './market/store.ts'
 import { pruneSome } from './market/prune.ts'
 import { closeRounds, watchPages } from './page/takeover.ts'
@@ -62,6 +63,7 @@ every(config.takeover.checkEverySeconds, 'pages', () => watchPages(), 60)
 every(30, 'votes', async () => { closeProposals(); await closeRounds() })
 every(60, 'calls', () => settleCalls())
 every(60, 'unfinished burns', () => (burnReady() ? burnReader.mend() : undefined))
+every(600, 'payout', async () => { const p = await payOut(); if (p) console.log(new Date().toISOString(), `payout of ${p.okb} OKB, ${p.tx}`) }, 90)
 every(20, 'prune', () => pruneSome())
 every(3600, 'backup', () => { const day = new Date().toISOString().slice(0, 10); if (db.meta('backup') !== day) { backup(day); db.setMeta('backup', day) } }, 300)
 // Tokens somebody has open that come from the lists get a fresh price twice a minute.

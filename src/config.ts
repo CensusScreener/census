@@ -44,7 +44,7 @@ export interface ChainConfig {
 
 export interface Config {
   site: { name: string; origin: string; github: string; x: string; npm?: boolean }
-  coin: { symbol: string; chain: number; address: string; buyUrl: string; taxPercent: number; burners: { address: string; fromBlock: number }[] }
+  coin: { symbol: string; chain: number; address: string; buyUrl: string; taxPercent: number; payoutFromOkb?: string; burners: { address: string; fromBlock: number }[] }
   prices: { pageOkb: string; questionOkb: string; callOkb: string; minPartOkb: string; slippageBps: number; deadlineSeconds: number }
   flap: { portal: string; wokb: string; dead: string }
   board: { pageSize: number; minLiquidityTrendingUsd: number; minTradersTrending: number; minLiquidityTopUsd: number; maxVolumeToLiquidity: number }

@@ -23,6 +23,8 @@ node scripts/deploy.ts 0xTheCoin
 
 It asks for the key of the paying wallet, shows the cost and the prices, and checks the coin first. The prices in the contract are the ones in the config at that moment, for good. Restart the site afterwards. `coin.buyUrl` is where the Buy button leads.
 
+The coin's tax waits in a contract of Flap until somebody calls `dispatch()` on it. With `PAYOUT_KEY` set, the site looks every ten minutes and does it once 0.05 OKB has come together. That wallet needs a little OKB for network fees and should hold nothing else. Where the money goes was fixed at launch and does not depend on who calls.
+
 To change prices later: change them in the config and run the same command again. The new contract is added, the old one stays readable, and pages half paid on it can be finished there.
 
 ## Every day
