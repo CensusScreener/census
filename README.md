@@ -143,15 +143,25 @@ curl "https://censusscreener.fun/api/v1/tokens/xlayer/0xToken/checks"
 
 </details>
 
-**[packages/client](packages/client)** is a typed client without dependencies.
+**[census-client](https://www.npmjs.com/package/census-client)** is a typed client without dependencies. Its code is in [packages/client](packages/client).
+
+```sh
+npm install census-client
+```
 
 ```ts
-const census = new Census('https://censusscreener.fun')
+import { Census } from 'census-client'
+
+const census = new Census()
 const [first] = await census.tokens({ list: 'trending', chain: 'xlayer' })
 const { checks } = await census.checks(first.chain, first.address)
 ```
 
-**[packages/mcp](packages/mcp)** is an MCP server with twelve tools, so an AI assistant can look a token up, read its checks and see what the developer did. It holds no key and cannot send anything.
+**[census-client-mcp](https://www.npmjs.com/package/census-client-mcp)** is an MCP server with twelve tools, so an AI assistant can look a token up, read its checks and see what the developer did. It holds no key and cannot send anything. Its code is in [packages/mcp](packages/mcp).
+
+```sh
+npx census-client-mcp
+```
 
 ## 33 ways to cheat
 

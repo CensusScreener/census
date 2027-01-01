@@ -4,7 +4,7 @@
     "origin": "",
     "github": "https://github.com/CensusScreener/census",
     "x": "https://x.com/CensusScreener",
-    "npm": false
+    "npm": true
   },
   "coin": {
     "symbol": "CENSUS",

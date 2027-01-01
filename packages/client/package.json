@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "description": "Typed client for the public API of Census, the token screener where a full page is unlocked by burning $CENSUS.",
   "license": "MIT",
+  "homepage": "https://censusscreener.fun",
+  "repository": { "type": "git", "url": "git+https://github.com/CensusScreener/census.git", "directory": "packages/client" },
   "type": "module",
   "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
   "types": "./dist/index.d.ts",

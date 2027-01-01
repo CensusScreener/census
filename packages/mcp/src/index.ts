@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 // An MCP server over standard input and output. It asks the public API of a Census site and never writes anything, holds no key and knows no wallet.
-//   CENSUS_URL=https://the.site npx census-client-mcp
+//   npx census-client-mcp
+// CENSUS_URL points it at another copy of Census.
 import { createInterface } from 'node:readline'
 import { Census, CensusError } from 'census-client'
 
 const VERSION = '0.1.0', PROTOCOLS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05']
-const url = process.env.CENSUS_URL ?? process.argv[2] ?? ''
-if (!/^https?:\/\//.test(url)) { console.error('Set CENSUS_URL to the address of the site, for example CENSUS_URL=https://... npx census-client-mcp'); process.exit(1) }
+const url = process.env.CENSUS_URL ?? process.argv[2] ?? 'https://censusscreener.fun'
+if (!/^https?:\/\//.test(url)) { console.error('CENSUS_URL has to start with https://'); process.exit(1) }
 const census = new Census(url)
 
 const CHAINS = ['xlayer', 'solana', 'robinhood', 'ethereum', 'base', 'bnb']

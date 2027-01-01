@@ -9,7 +9,7 @@ npm install census-client
 ```ts
 import { Census } from 'census-client'
 
-const census = new Census('https://the-address-of-the-site')
+const census = new Census()
 
 const [first] = await census.tokens({ list: 'trending', chain: 'xlayer' })
 const { checks } = await census.checks(first.chain, first.address)

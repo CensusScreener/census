@@ -51,8 +51,8 @@ export interface Options { /** Milliseconds until a request is given up. 20 seco
 export class Census {
   readonly url: string
   private o: Options
-  /** `url` is the address of the site, for example the one you read this on. */
-  constructor(url: string, options: Options = {}) {
+  /** `url` is only needed for another copy of Census. */
+  constructor(url = 'https://censusscreener.fun', options: Options = {}) {
     if (!/^https?:\/\//.test(url ?? '')) throw new TypeError('Please give the address of the site, starting with https://')
     this.url = url.replace(/\/+$/, '')
     this.o = options

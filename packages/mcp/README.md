@@ -7,8 +7,7 @@ An MCP server that lets an AI assistant look tokens up on Census: lists, search,
   "mcpServers": {
     "census": {
       "command": "npx",
-      "args": ["-y", "census-client-mcp"],
-      "env": { "CENSUS_URL": "https://censusscreener.fun" }
+      "args": ["-y", "census-client-mcp"]
     }
   }
 }

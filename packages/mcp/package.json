@@ -3,6 +3,8 @@
   "version": "0.1.0",
   "description": "MCP server for Census: lets an AI assistant look up tokens, read their checks and see what a developer did. Read only.",
   "license": "MIT",
+  "homepage": "https://censusscreener.fun",
+  "repository": { "type": "git", "url": "git+https://github.com/CensusScreener/census.git", "directory": "packages/mcp" },
   "type": "module",
   "bin": { "census-client-mcp": "dist/index.js" },
   "files": ["dist", "README.md", "LICENSE"],
