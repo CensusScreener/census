@@ -18,7 +18,7 @@
 
 ## Three kinds of page
 
-<picture><source media="(prefers-color-scheme: light)" srcset="docs/img/states-light.webp"><img src="docs/img/states-dark.webp" alt="A dark window for the basic page, a lit window for the full page, and a lit window with somebody else in it for a page that was taken over" width="100%"></picture>
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/img/states-light.webp"><img src="docs/img/states-dark.webp" alt="A closed door for the basic page, a lit window for the full page, and an open door with light falling out for a page that was taken over" width="100%"></picture>
 
 A page says who paid for it: **Dev paid**, **Holders paid** or **Community paid**. Paying does not give the right to write on it, and it never changes a token's place in a list, its checks or its numbers. All rules are in plain English in **[docs/rules.md](docs/rules.md)**, and every number in them comes from one file, [`config/census.json`](config/census.json).
 
