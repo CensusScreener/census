@@ -87,9 +87,11 @@ async function load(s = step, quiet = false, again = 8) {
   for (const b of $$('[data-step]', fig)) b.classList.toggle('on', +b.dataset.step === step)
   if (!quiet) { none.hidden = false; none.textContent = 'Getting the chart.'; rows = []; draw() }
   try {
-    const own = direct(step), j = await ask(`${base}?step=${step}&limit=800`)
+    const own = direct(step), kept = ask(`${base}?step=${step}&limit=800`)
+    kept.catch(() => {})
+    const l = own ? await own : []
+    let j = l.length ? { candles: l, more: false } : await kept
     if (me !== ask_) return
-    if (own && j.more) { const l = await own; if (me !== ask_) return; if (l.length > j.candles.length) { j.candles = l; j.more = false } }
     const had = rows.length
     rows = j.candles
     // a token too young for this step is shown in shorter ones, until somebody picks a step

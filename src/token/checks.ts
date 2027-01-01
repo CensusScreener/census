@@ -11,6 +11,7 @@ import { biggest, plumbing } from './ledger.ts'
 import { devOf, devWallets } from './dev.ts'
 import { decode58, encode58 } from '../util/base58.ts'
 import { fetchInfo } from '../source/gecko.ts'
+import { jupBiggest } from '../source/jupiter.ts'
 import { amount, now, percent, short, units } from '../util/num.ts'
 import probe from './probe.json' with { type: 'json' }
 
@@ -247,7 +248,8 @@ const T22 = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb'
 async function solana(t: Token): Promise<Checks> {
   const c = chainById.get(SOLANA)!, rpc = rpcFor(c), list: Check[] = []
   let soon: boolean | undefined
-  const r = await rpc.call<any>('getAccountInfo', [t.address, { encoding: 'jsonParsed' }])
+  const pooled = solanaPool(t).catch((): Check => ({ id: 'liquidity', title: LP, mark: 'none', text: 'Not known for this kind of pool.' }))
+  const r = await rpc.call<any>('getAccountInfo', [t.address, { encoding: 'jsonParsed' }], 5000, 2)
   const info = r?.value?.data?.parsed?.info
   if (info?.supply) setToken(t, { supply: String(info.supply), decimals: Number(info.decimals ?? t.decimals) })
   const ext: any[] = info?.extensions ?? [], has = (n: string) => ext.find(e => e.extension === n)?.state
@@ -259,7 +261,7 @@ async function solana(t: Token): Promise<Checks> {
   else list.push({ id: 'sell', title: 'Can it be sold', mark: 'good', text: people > 1 ? `Yes. ${people} wallets sold in the last trades.` : 'Yes. Nothing in the token stops a sale.', more: 'The token has no right to freeze wallets or take tokens out of them.' })
   const fee = has('transferFeeConfig')?.newerTransferFee?.transferFeeBasisPoints
   if (info) list.push({ id: 'tax', title: 'Tax', mark: fee > 1500 ? 'bad' : fee > 500 ? 'mid' : 'good', text: fee ? `${percent(fee / 100)} on every transfer.` : '0% when you buy, 0% when you sell.', more: t.pad === 'pump' ? "Pump.fun's own trading fee comes on top." : "The pool's own fee comes on top." })
-  list.push(await solanaPool(t).catch((): Check => ({ id: 'liquidity', title: LP, mark: 'none', text: 'Not known for this kind of pool.' })))
+  list.push(await pooled)
   list.push(devCheck(t))
   const top = await solanaTop(t).catch(() => null)
   if (top) { setToken(t, { top10: top.sum }); list.push(mark10('Biggest holders', top.sum, top.list.length)) }
@@ -271,15 +273,22 @@ async function solana(t: Token): Promise<Checks> {
 let topRest = 0
 async function solanaTop(t: Token): Promise<{ sum: number; list: { wallet: string; share: number }[] } | null> {
   const rpc = rpcFor(chainById.get(SOLANA)!), supply = BigInt(t.supply)
-  // Many free nodes refuse this one question. Then the public count is used, and the node is left alone for a while.
-  if (supply <= 0n || Date.now() < topRest) return null
-  const r = await rpc.call<any>('getTokenLargestAccounts', [t.address], 5000, 1).catch(() => null)
-  if (!r) { topRest = Date.now() + 300_000; return null }
-  const acc = r.value as { address: string; amount: string }[]
-  const o = await rpc.call<any>('getMultipleAccounts', [acc.map(a => a.address), { encoding: 'jsonParsed' }])
-  const owners: (string | null)[] = o.value.map((v: any) => v?.data?.parsed?.info?.owner ?? null)
+  if (supply <= 0n) return null
+  const one = 10 ** t.decimals
+  let acc: { amount: string }[], owners: (string | null)[]
+  const big = (await jupBiggest(t.address).catch(() => [])).slice(0, 40)
+  if (big.length) { acc = big.map(h => ({ amount: BigInt(Math.round(h.amount * one)).toString() })); owners = big.map(h => h.address) }
+  else {
+    // Many free nodes refuse this one question. Then the public count is used, and the node is left alone for a while.
+    if (Date.now() < topRest) return null
+    const r = await rpc.call<any>('getTokenLargestAccounts', [t.address], 5000, 1).catch(() => null)
+    if (!r) { topRest = Date.now() + 300_000; return null }
+    acc = r.value
+    const o = await rpc.call<any>('getMultipleAccounts', [r.value.map((a: any) => a.address), { encoding: 'jsonParsed' }], 5000, 2)
+    owners = o.value.map((v: any) => v?.data?.parsed?.info?.owner ?? null)
+  }
   const uniq = [...new Set(owners.filter((x): x is string => !!x))]
-  const who = uniq.length ? await rpc.call<any>('getMultipleAccounts', [uniq, { encoding: 'base64', dataSlice: { offset: 0, length: 0 } }]) : { value: [] }
+  const who = uniq.length ? await rpc.call<any>('getMultipleAccounts', [uniq, { encoding: 'base64', dataSlice: { offset: 0, length: 0 } }], 5000, 2) : { value: [] }
   // pools and curves are accounts of a program, people's wallets belong to the system program or do not exist yet
   const person = new Map(uniq.map((u, i) => [u, !who.value[i] || who.value[i].owner === '11111111111111111111111111111111']))
   const pools = new Set(db.all<{ key: string }>('SELECT key FROM pools WHERE token=?', t.id).map(p => p.key))
@@ -294,11 +303,11 @@ async function solanaPool(t: Token): Promise<Check> {
   if (t.pad_state === 'curve') return { id: 'liquidity', title: LP, mark: 'mid', text: "The money is in Pump.fun's curve.", more: 'There is no pool yet that one person could empty. When the curve is full it moves to a DEX.' }
   if (p && /pumpswap/i.test(p.dex)) {
     const rpc = rpcFor(chainById.get(SOLANA)!)
-    const r = await rpc.call<any>('getAccountInfo', [p.key, { encoding: 'base64' }])
+    const r = await rpc.call<any>('getAccountInfo', [p.key, { encoding: 'base64' }], 5000, 2)
     const b = Buffer.from(r?.value?.data?.[0] ?? '', 'base64')
     if (b.length >= 211) {
       const lp = encode58(b.subarray(107, 139)), minted = b.readBigUInt64LE(203)
-      const s = await rpc.call<any>('getTokenSupply', [lp])
+      const s = await rpc.call<any>('getTokenSupply', [lp], 5000, 2)
       const out = BigInt(s.value.amount), share = minted > 0n ? Number(((minted - (out < minted ? out : minted)) * 10000n) / minted) / 100 : 0
       return { id: 'liquidity', title: LP, mark: share >= 95 ? 'good' : share >= 50 ? 'mid' : 'bad', text: share >= 1 ? `${percent(share)} is locked for good.` : 'No. It can be taken out.', more: share >= 1 ? 'The shares of the pool were burned.' : undefined }
     }

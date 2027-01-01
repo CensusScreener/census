@@ -38,4 +38,6 @@ export const JUP_LISTS = ['toptrending/1h', 'toptraded/24h', 'recent', 'toptrend
 export const jupList = async (name: (typeof JUP_LISTS)[number]) => rows<JupToken>(await get(`${TOKENS}/${name}?limit=100`, 10_000))
 export const jupTrades = async (mint: string) => rows<JupTrade>((await get(`${DATA}/v1/txs/${mint}?limit=100`, 6000))?.txs)
 export const jupPools = async (mint: string) => rows<JupPool>((await get(`${DATA}/v1/pools?assetIds=${mint}`, 6000))?.pools).sort((a, b) => (b.liquidity ?? 0) - (a.liquidity ?? 0))
+/** The hundred biggest wallets, pools among them. */
+export const jupBiggest = async (mint: string) => rows<{ address: string; amount: number }>((await get(`${DATA}/v1/holders/${mint}`, 5000))?.holders).filter(h => h?.address && h.amount > 0)
 export const jupReset = () => rest.clear()

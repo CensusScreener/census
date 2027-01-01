@@ -63,7 +63,8 @@ export async function candlesOf(t: Token, step: number, max = 500) {
     coming.set(k, fetchCandles(t, base as 300 | 3600)
       .then(() => { later.delete(k) }, () => { asked.delete(k); later.set(k, Date.now() + 9000) }).finally(() => coming.delete(k)))
   }
-  if (coming.has(k) && first.n < 3) { await Promise.race([coming.get(k), new Promise(r => setTimeout(r, 2000))]); more = coming.has(k) || Date.now() < (later.get(k) ?? 0) }
+  // Solana's source answers at once, so its whole chart is waited for instead of showing a piece of it first
+  if (coming.has(k) && (first.n < 3 || t.chain === config.relay.solana)) { await Promise.race([coming.get(k), new Promise(r => setTimeout(r, 2000))]); more = coming.has(k) || Date.now() < (later.get(k) ?? 0) }
   const rows = db.all<{ t: number; o: number; h: number; l: number; c: number; v: number }>('SELECT t,o,h,l,c,v FROM candles WHERE token=? AND step=? AND t>? ORDER BY t', t.id, base, from - step), out: number[][] = []
   for (const r of rows) {
     const at = r.t - (r.t % step), x = out[out.length - 1]
