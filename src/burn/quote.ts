@@ -1,7 +1,7 @@
 // Prepares a burn: what it costs, how much $CENSUS would be burned right now, and the exact transaction, tried out before anybody signs.
 import { randomBytes } from 'node:crypto'
 import { decodeErrorResult, decodeFunctionResult, encodeFunctionData, type Abi } from 'viem'
-import { burner, burnReady, chainById, config, SOLANA } from '../config.ts'
+import { burner, burnReady, chainById, config, notYet, SOLANA } from '../config.ts'
 import { db } from '../db.ts'
 import { rpcFor, hex, RpcError } from '../chain/rpc.ts'
 import { accept, Refused, sha, stable, walletFor } from '../auth/messages.ts'
@@ -91,7 +91,7 @@ async function dry(o: Order, value: bigint, sender: string): Promise<{ burned: b
 }
 
 export async function prepare(t: Token, d: { kind: KindName; sender: string; ref: string; amount?: string; payer?: string; refundTo?: string; exact?: boolean }): Promise<Prepared> {
-  if (!burnReady()) throw new Refused('The coin is not out yet, so nothing can be burned today.', 409)
+  if (!burnReady()) throw new Refused(notYet(), 409)
   await readPrices()
   let value: bigint
   if (d.kind === 'page') {

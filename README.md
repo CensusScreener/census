@@ -16,7 +16,9 @@
 </p>
 
 > [!NOTE]
-> $CENSUS launches on [Flap](https://flap.sh) on X Layer. The screener, the charts and the checks work today. Burns, full pages, questions and calls are switched on with the coin.
+> $CENSUS is live on [Flap](https://flap.sh/xlayer/0x8d6AeD4F909a28292D4793E14d59D0569fab7777) on X Layer.
+> Coin `0x8d6AeD4F909a28292D4793E14d59D0569fab7777`
+> Burning it for full pages, questions and calls is switched on next.
 
 ## Three kinds of page
 

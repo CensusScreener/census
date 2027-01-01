@@ -111,6 +111,8 @@ export const isSolana = (id: number) => id === SOLANA
 export const taxNote = () => (config.coin.taxPercent > 0 ? ` $${config.coin.symbol} has a trading tax of ${config.coin.taxPercent}%, and it applies to this buy as to any other.` : '')
 /** True once the coin and its burn contract are filled in. Until then every burn button leads to the page that explains it. */
 export const burnReady = () => config.coin.address !== '' && config.coin.burners.length > 0
+/** What the site says while nothing can be burned: the coin is not out, or it trades and its burn contract is still to come. */
+export const notYet = () => (config.coin.address ? `Burning $${config.coin.symbol} is not switched on yet.` : `$${config.coin.symbol} has not been launched yet, so nothing can be burned today.`)
 export const burner = () => config.coin.burners[config.coin.burners.length - 1]!
 
 /** EVM addresses are kept in lower case. Solana addresses keep their case, it is part of the address. */

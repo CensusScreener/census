@@ -1,5 +1,5 @@
 // Paying: the panel that every burn uses, the page where a token's full page is paid for, and the addresses the panel talks to.
-import { burnReady, chainById, chainBySlug, config, isSolana } from '../config.ts'
+import { burnReady, chainById, chainBySlug, config, isSolana, notYet } from '../config.ts'
 import type { Token } from '../market/store.ts'
 import { LABEL, pageOf, pagePrice, paidBy } from '../page/pages.ts'
 import { whyNot } from '../page/calls.ts'
@@ -38,7 +38,7 @@ export function payPanel(t: Token, kind: 'question' | 'call'): string {
   const say = kind === 'question'
     ? `A question burns ${okb} OKB worth of ${coin()}${usd}. It is shown at once and stays, with or without an answer.`
     : `A call burns ${okb} OKB worth of ${coin()}${usd}. The price is saved at that block, measured after a day and after a week, and cannot be taken back.`
-  if (!burnReady()) return html`<div class="pay pay--off"><h3>${HEAD[kind]}</h3><p>${say}</p><p>${coin()} has not been launched yet, so nothing can be burned today. <a href="/census">How it works</a></p></div>`
+  if (!burnReady()) return html`<div class="pay pay--off"><h3>${HEAD[kind]}</h3><p>${say}</p><p>${notYet()} <a href="/census">How it works</a></p></div>`
   const no = kind === 'call' ? whyNot(t, null) : null
   if (no) return html`<div class="pay pay--off"><h3>${HEAD[kind]}</h3><p>${esc(no)}</p></div>`
   return html`<form class="pay" data-burn="${kind}"><h3>${HEAD[kind]}</h3><p>${say}</p>${kind === 'question' ? `<label>Your question<textarea name="text" rows="2" maxlength="${config.ask.maxLength}" required placeholder="What do you want to know?"></textarea></label>` : ''}<div class="pay__row">${fromSelect()}<button class="btn btn--lamp" type="submit">${kind === 'question' ? 'Burn and ask' : 'Burn and call'}</button></div><div class="pay__look" hidden></div><p class="say" role="status"></p></form>`
@@ -57,7 +57,7 @@ route('GET', '/t/:chain/:address/unlock', 'page', async a => {
   <div class="unlock"><figure class="fig pool pool--real"><div class="pool__top"><h1 class="h3">${p.on_at ? 'The full page is on' : 'Turn on the full page'}</h1><span class="pool__state">${glyph(!!p.on_at)}${p.on_at ? (p.label ? LABEL[p.label] : 'Paid') : parts.length ? 'Holders are paying' : 'Nothing paid yet'}</span></div>
     ${cells(paid, whole)}<p class="unlock__sum">${status}</p>
     ${parts.length ? `<ul class="pool__list">${parts.map(x => `<li><span>${person(x.payer)}${x.held ? '<em>held the token</em>' : ''}</span><small>${receipt(x.tx, 'Receipt')} ${time(x.ts)}</small><i><u style="width:${Number((BigInt(x.okb) * 1000n) / max) / 10}%"></u></i><b>${exact(BigInt(x.okb), 18, 4)} OKB</b></li>`).join('')}</ul>` : `<ul class="facts facts--in"><li>The logo, banner, text and links come on</li><li>Price, chart, trades and checks are free and stay as they are</li><li>One wallet can pay it all, or many can each add a part of at least ${config.prices.minPartOkb} OKB</li><li>Every part buys ${coin()} and burns it at once, in the same transaction</li></ul>`}</figure>
-  <div class="fig unlock__pay">${p.on_at ? html`<h2 class="h3">Paid in full</h2><p>Nothing more can be burned for this page.</p><a class="btn btn--lamp" href="${base}">See the page</a><a class="btn btn--line" href="${base}/edit">Edit the page</a>` : !ready ? html`<h2 class="h3">How it works</h2><p>${coin()} has not been launched yet, so nothing can be burned today. This page explains what happens on the day it is.</p><a class="btn btn--lamp" href="/census">How burning works</a>` : html`
+  <div class="fig unlock__pay">${p.on_at ? html`<h2 class="h3">Paid in full</h2><p>Nothing more can be burned for this page.</p><a class="btn btn--lamp" href="${base}">See the page</a><a class="btn btn--line" href="${base}/edit">Edit the page</a>` : !ready ? html`<h2 class="h3">How it works</h2><p>${notYet()} This page explains what will happen then.</p><a class="btn btn--lamp" href="/census">How burning works</a>` : html`
     <form class="pay" data-burn="page"><h2 class="h3">How much do you want to burn?</h2>
       <label class="opt"><input type="radio" name="how" value="all" checked><span><b>All that is missing</b><span>${leftText} OKB${dollars(leftText.replace(/,/g, ''), native())}. The page comes on with it.</span></span></label>
       <label class="opt"><input type="radio" name="how" value="part"><span><b>A part</b><span>Others add the rest. Your part burns now, even if nobody else pays.</span></span></label>
@@ -79,7 +79,7 @@ const forWallet = (id: number) => { const c = chainById.get(id)!; return isSolan
 /** Keeps the words, names the payer, and gives back the exact transaction after trying it. */
 route('POST', '/burn/prepare', 'write', async a => {
   const d = await readJson(a), t = await tokenOf(d), kind: KindName = kindOf(d.kind)
-  if (!burnReady()) throw new Refused(`${coin()} has not been launched yet, so nothing can be burned today.`, 409)
+  if (!burnReady()) throw new Refused(notYet(), 409)
   const from = Number(d.from ?? config.coin.chain), payer = walletFor(String(d.payer ?? '').startsWith('0x') ? 1 : config.relay.solana, String(d.payer ?? ''))
   if (from !== config.coin.chain && !payChains().includes(from)) throw new Refused('Paying from that chain is not possible.')
   const ref = await draft(t, { kind, payer, payerChain: from, text: d.text, signature: word(d.signature, 400), time: Number(d.time) || undefined })

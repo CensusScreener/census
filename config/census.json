@@ -9,8 +9,8 @@
   "coin": {
     "symbol": "CENSUS",
     "chain": 196,
-    "address": "",
-    "buyUrl": "",
+    "address": "0x8d6AeD4F909a28292D4793E14d59D0569fab7777",
+    "buyUrl": "https://flap.sh/xlayer/0x8d6AeD4F909a28292D4793E14d59D0569fab7777",
     "taxPercent": 3,
     "payoutFromOkb": "0.05",
     "burners": []
