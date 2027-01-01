@@ -5,7 +5,7 @@ import { config, chainById, type ChainConfig } from '../config.ts'
 import { db } from '../db.ts'
 import { addPool, addToken, getToken, poolById, setPool, setToken, tokenById, type Token } from '../market/store.ts'
 import { score } from '../market/store.ts'
-import { moveBy, readLive } from '../chain/pools.ts'
+import { liveLiquidity, moveBy, readLive } from '../chain/pools.ts'
 import { now } from '../util/num.ts'
 import { jupCandles, jupTokens } from './jupiter.ts'
 import { findPool, solanaTrades, takeJup } from './solana.ts'
@@ -98,7 +98,7 @@ export function takePools(c: ChainConfig, body: any): Token[] {
       if (old && old.source !== 'api' && t - (old.price_at ?? 0) < 600) continue
       const key = c.id === config.relay.solana ? a.address : String(a.address).toLowerCase()
       const pool = addPool({ chain: c.id, key, kind: 'api', dex, token: k.id, token0: own, token1: other, base0: 1, quote: other, created_at: made })
-      const liquidity = f(a.reserve_in_usd)
+      const liquidity = liveLiquidity(k.id, pool.id, t) ?? f(a.reserve_in_usd)
       setPool(pool, { liquidity, liquidity_at: t })
       const main = k.pool === pool.id || k.pool === null ? null : poolById(k.pool)
       if (main && (main.liquidity ?? 0) > (liquidity ?? 0) && t - main.liquidity_at < 3600) { out.push(k); continue }

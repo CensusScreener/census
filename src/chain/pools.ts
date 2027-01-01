@@ -33,8 +33,10 @@ const middle = (l: number[]) => { const s = l.filter(x => x > 0).sort((a, b) => 
 interface Shape { read: Read; kind: 'v2' | 'sqrt'; token: string; quote: string; decimals: number; agreed: boolean; last: number; /** when the time of the price was last written down */ saved: number }
 
 /** Tokens whose price was read from their pool a moment ago. The lists keep their hands off those. */
-const fresh = new Map<number, number>()
-export const readLive = (token: number, t = now()) => t - (fresh.get(token) ?? 0) < 60
+const fresh = new Map<number, { at: number; pool: number; liquidity: number | null }>()
+export const readLive = (token: number, t = now()) => t - (fresh.get(token)?.at ?? 0) < 60
+/** What is in the pool, where the pool says it itself. */
+export const liveLiquidity = (token: number, pool: number, t = now()): number | null => { const f = fresh.get(token); return f && f.pool === pool && t - f.at < 60 ? f.liquidity : null }
 
 export class PoolPrices {
   onTrades: ((ids: number[]) => void) | null = null
@@ -75,10 +77,13 @@ export class PoolPrices {
       : live.vaults.map(v => ['sqrt', { address: v, abi: stateView, functionName: 'getSlot0', args: [key] }])
     const plan = l.map(x => { const w = ways(x.key), at = reads.length; reads.push({ address: x.token.address, abi: erc20, functionName: 'decimals' }, ...w.map(y => y[1])); return { x, w, at } })
     const got = await this.rpc.read(reads, 'latest', PACK)
+    // a pool with an address of its own names its two coins, so there is no doubt whose price it has
+    const named = plan.filter(p => p.x.key.length === 42), pair = await this.rpc.read(named.flatMap(p => (['token0', 'token1'] as const).map(functionName => ({ address: p.x.key, abi: v2pool, functionName }))), 'latest', PACK)
+    const coins = new Map(named.map((p, k) => [p.x.key, [pair[k * 2], pair[k * 2 + 1]].map(a => String(a ?? '').toLowerCase())]))
     for (const { x, w, at } of plan) {
       const i = w.findIndex(([kind], k) => ratioOf(kind, got[at + 1 + k]) > 0)
       if (i < 0 || got[at] === null) { this.rest.set(x.key, now() + REST); continue }
-      this.shapes.set(x.key, { kind: w[i]![0], read: w[i]![1], token: x.token.address, quote: x.quote, decimals: Number(got[at]), agreed: false, last: 0, saved: 0 })
+      this.shapes.set(x.key, { kind: w[i]![0], read: w[i]![1], token: x.token.address, quote: x.quote, decimals: Number(got[at]), agreed: [x.token.address, x.quote].sort().join() === (coins.get(x.key) ?? []).join(), last: 0, saved: 0 })
     }
   }
 
@@ -87,7 +92,7 @@ export class PoolPrices {
     const t = now(), live = this.chain.live!
     if (this.shapes.size > 5000) this.shapes.clear()
     if (this.rest.size > 5000) this.rest.clear()
-    if (fresh.size > 20_000) for (const [id, at] of fresh) if (t - at > 60) fresh.delete(id)
+    if (fresh.size > 20_000) for (const [id, f] of fresh) if (t - f.at > 60) fresh.delete(id)
     const all = this.wanted().map(k => { const p = poolById(k.pool!)!; return { token: k, key: p.key, quote: p.quote ?? '' } })
       .filter(x => (this.coin(x.quote) || this.stable(x.quote)) && (this.rest.get(x.key) ?? 0) < t)
     const unknown = all.filter(x => this.shapes.get(x.key)?.token !== x.token.address)
@@ -111,14 +116,16 @@ export class PoolPrices {
         const q = this.coin(x.quote) ? { usd: coin, dec: this.quoteDecimals.get(this.chain.wrapped) ?? 18 } : { usd: 1, dec: this.quoteDecimals.get(x.quote) ?? 18 }
         const price = ratio ? dollars(ratio, x.s.token, x.quote, x.s.decimals, q.dec, q.usd) : 0
         if (!price) { this.shapes.delete(x.key); this.rest.set(x.key, t + REST); fresh.delete(x.token.id); return }
-        // the first time, pool and list have to speak of the same thing
+        // a pool that does not name its coins has to agree with the list the first time. For all others the pool is right, also when a coin has just lost everything.
         if (!x.s.agreed && x.token.price && t - (x.token.price_at ?? 0) < 900 && (price > x.token.price * 3 || price < x.token.price / 3)) { this.shapes.delete(x.key); this.rest.set(x.key, t + REST); return }
         x.s.agreed = true
-        fresh.set(x.token.id, t)
+        // a pool of reserves holds as much money on one side as on the other
+        const side = x.s.kind === 'v2' ? Number(got[from + k][x.s.token < x.quote ? 1 : 0]) : null, liquidity = side === null ? null : (2 * side * q.usd) / 10 ** q.dec
+        fresh.set(x.token.id, { at: t, pool: x.token.pool!, liquidity })
         // The chain's coin moving moves the dollars too. Only a pool that changed by itself was traded in.
         const traded = x.s.last > 0 && Math.abs(ratio / x.s.last - 1) > 1e-9
         x.s.last = ratio
-        if (this.book(x.token, x.s, price, t, traded)) moved.push(x.token.id)
+        if (this.book(x.token, x.s, price, t, traded, liquidity ?? x.token.liquidity)) moved.push(x.token.id)
       }))
     }
     this.count = rows.length
@@ -126,12 +133,12 @@ export class PoolPrices {
     return moved
   }
 
-  private book(k: Token, s: Shape, price: number, t: number, traded: boolean): boolean {
-    const by = k.price ? price / k.price : 1, same = !!k.price && Math.abs(by - 1) < 1e-9
+  private book(k: Token, s: Shape, price: number, t: number, traded: boolean, liquidity: number | null): boolean {
+    const by = k.price ? price / k.price : 1, same = !!k.price && Math.abs(by - 1) < 1e-9 && Math.abs((liquidity ?? 0) - (k.liquidity ?? 0)) <= (k.liquidity ?? 0) / 100
     // the same price is as good as a new one, which is written down every ten seconds
     if (same) { if (t - s.saved >= 10) { setToken(k, { price_at: t }); s.saved = t } else k.price_at = t; return false }
     s.saved = t
-    const patch: Partial<Token> = { price, price_at: t, last_trade: traded ? t : k.last_trade, ...moveBy(k, by) }
+    const patch: Partial<Token> = { price, price_at: t, liquidity, last_trade: traded ? t : k.last_trade, ...moveBy(k, by) }
     Object.assign(k, patch)
     patch.score = score(k, t)
     setToken(k, patch)

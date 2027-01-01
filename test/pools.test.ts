@@ -91,6 +91,7 @@ test('an answer from an older block is not taken', async () => {
 test('a pool that says something else than the list is left alone, and looked at again later', async () => {
   const { t, key } = row(USDT), r = reader()
   says.set(key + ':slot0', [root(ratio(t, USDT, 40)), 0]); await r.round()
+  // this one does not name its coins
   assert.equal(tokenById(t.id)!.price, 1); assert.equal(readLive(t.id), false)
   says.set(key + ':slot0', [root(ratio(t, USDT, 1.1)), 0]); await r.round(); assert.equal(tokenById(t.id)!.price, 1)
   travel(700); await r.round(); near(tokenById(t.id)!.price, 1.1)
@@ -130,4 +131,21 @@ test('a list brings volume and liquidity, and does not put an old price over a l
   // when our own reading stands still, the list is the newer one again
   travel(90); takePools(c, pool(t, key, 1.2)); k = tokenById(t.id)!
   near(k.price, 1.2); near(k.ch24h, 100); near(k.mcap, 1000); assert.equal(k.price_at, now())
+})
+
+const names = (t: Token, key: string, quote: string) => [t.address, quote].sort().forEach((a, i) => says.set(key + ':token' + i, a))
+/** A pool of reserves with this much of the quote coin in it. */
+const fill = (t: Token, key: string, quote: string, side: number, price: number) => { const q = BigInt(Math.round(side * 1e6)) * 10n ** 12n, own = BigInt(Math.round((side / price) * 1e6)) * 10n ** 12n; says.set(key + ':getReserves', t.address < quote ? [own, q, 0] : [q, own, 0]) }
+test('a coin that lost everything shows it at once, and an older list does not bring the old price back', async () => {
+  const { t, key } = row(USDT, { price: 1, liquidity: 50_000, mcap: 1000, ch24h: 0 }), r = reader()
+  names(t, key, USDT); fill(t, key, USDT, 2, 0.000004); await r.round()
+  let k = tokenById(t.id)!
+  near(k.price, 0.000004); near(k.ch24h, -99.9996); near(k.liquidity, 4)
+  takePools(c, pool(t, key, 1)); k = tokenById(t.id)!
+  near(k.price, 0.000004); near(k.liquidity, 4); near(k.mcap, 0.004)
+})
+test('money taken out of a pool is seen even when the price stays where it was', async () => {
+  const { t, key } = row(USDT), r = reader()
+  names(t, key, USDT); fill(t, key, USDT, 25_000, 1); assert.deepEqual(await r.round(), [])
+  fill(t, key, USDT, 10, 1); assert.deepEqual(await r.round(), [t.id]); near(tokenById(t.id)!.liquidity, 20); near(tokenById(t.id)!.price, 1)
 })
