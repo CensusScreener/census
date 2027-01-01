@@ -6,7 +6,7 @@ import { chainBySlug, config, SOLANA } from '../src/config.ts'
 import { addPool, addToken, addTrade, averagePrice, flushCandles, getToken, poolById, priceAt, refreshStats, score, setToken, tokenById, type Token } from '../src/market/store.ts'
 import { list, search, sameTicker, byAddress } from '../src/market/lists.ts'
 import { pruneSome } from '../src/market/prune.ts'
-import { takePools } from '../src/source/gecko.ts'
+import { shareOf, takePools } from '../src/source/gecko.ts'
 import { readCreate, readCurve, SolanaReader } from '../src/chain/solana.ts'
 import { Rpc, RpcError } from '../src/chain/rpc.ts'
 import { message } from '../src/burn/relay.ts'
@@ -148,4 +148,11 @@ test('what a list said about a pool gives way to what the pool says itself', () 
   assert.equal(poolById(real.id)!.kind, 'v3')
   assert.equal(poolById(real.id)!.base0, 0)
   assert.equal(addPool({ chain: 196, key, kind: 'api', token0: t.address, base0: 1 }).kind, 'v3', 'and never the other way round')
+})
+
+test('a share of the biggest holders above 100 percent is not shown', () => {
+  assert.equal(shareOf('297.4'), null)
+  assert.equal(shareOf('-1'), null)
+  assert.equal(shareOf(null), null)
+  assert.equal(shareOf('41.5'), 41.5)
 })

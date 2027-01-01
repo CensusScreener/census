@@ -90,6 +90,7 @@ function load(): Config {
       x.wrapped = x.wrapped.toLowerCase()
     }
   }
+  if (process.env.SITE_ORIGIN) c.site.origin = process.env.SITE_ORIGIN.replace(/\/+$/, '')
   const only = process.env.CENSUS_CHAINS?.split(',')
   if (only) c.chains = c.chains.filter(x => only.includes(x.slug))
   c.coin.address = c.coin.address.toLowerCase()

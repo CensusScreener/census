@@ -198,6 +198,8 @@ export async function fetchTrades(t: Token): Promise<void> {
   })
 }
 
+/** A share in percent. When tokens were burned the list sometimes says more than 100, which is no number to show. */
+export const shareOf = (v: unknown): number | null => { const x = f(v); return x === null || x < 0 || x > 100 ? null : x }
 export interface Info { holders: number | null; top10: number | null; honeypot: boolean | null; mint: boolean | null; freeze: boolean | null; at: number }
 export async function fetchInfo(t: Token, urgent = true): Promise<Info | null> {
   const c = chainById.get(t.chain)!
@@ -205,7 +207,7 @@ export async function fetchInfo(t: Token, urgent = true): Promise<Info | null> {
   const a = j?.data?.attributes
   if (!a) return null
   const flag = (v: unknown) => (v === 'yes' || v === true ? true : v === 'no' || v === false ? false : null)
-  const top = f(a.holders?.distribution_percentage?.top_10)
+  const top = shareOf(a.holders?.distribution_percentage?.top_10)
   const info: Info = { holders: f(a.holders?.count), top10: top, honeypot: flag(a.is_honeypot), mint: flag(a.mint_authority), freeze: flag(a.freeze_authority), at: now() }
   if (!t.ledger) setToken(t, { holders: info.holders, top10: info.top10 })
   return info
