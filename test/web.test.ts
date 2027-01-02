@@ -27,6 +27,7 @@ import '../src/web/embed.ts'
 import '../src/web/act.ts'
 import '../src/web/pages.ts'
 import '../src/web/images.ts'
+import '../src/web/keys.ts'
 import '../src/web/api.ts'
 
 const abi = burner.abi as Abi, PRICE = (OKB * 2n) / 100n
@@ -276,4 +277,12 @@ test('a page many ask for at once is made once, and nobody sees one from before 
     assert.equal((await get('/api/v1/tokens?list=nothing')).status, 400)
     assert.notEqual((await get('/docs')).text, (await get('/terms')).text)
   } finally { config.limits.sharePageMs = 0 }
+})
+
+test('the second key answers in a way the page can show, also when it says no', async () => {
+  for (const [path, body, status] of [['/key/ask', { step: 'dance' }, 400], ['/key/ask', { step: 'stop', wallet: person().address }, 409], ['/key/send', { step: 'add', wallet: person().address }, 400]] as const) {
+    const r = await get(path, { method: 'POST', body })
+    assert.equal(r.status, status, path)
+    assert.ok(JSON.parse(r.text).error)
+  }
 })

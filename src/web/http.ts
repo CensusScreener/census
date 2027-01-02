@@ -154,7 +154,7 @@ export async function handle(req: IncomingMessage, res: ServerResponse) {
     count.served++
     if (giveFile(a)) return
     const path = a.path.length > 1 ? a.path.replace(/\/+$/, '') : a.path
-    api = /^\/(api|act|burn)\//.test(path)
+    api = /^\/(api|act|burn|key)\//.test(path)
     let other = false
     for (const r of routes) {
       const m = r.test.exec(path)
