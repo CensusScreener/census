@@ -11,7 +11,7 @@ import { Refused } from '../auth/messages.ts'
 const br = promisify(brotliCompress), gz = promisify(gzip)
 
 export interface Ask { method: string; path: string; query: URLSearchParams; who: string; req: IncomingMessage; res: ServerResponse; params: string[] }
-export type Reply = { status?: number; type?: string; body?: string | Buffer; headers?: Record<string, string>; cache?: string } | string | void
+export type Reply = { status?: number; type?: string; body?: string | Buffer; headers?: Record<string, string>; cache?: string; framed?: boolean } | string | void
 export type Handler = (a: Ask) => Reply | Promise<Reply>
 interface Route { method: string; test: RegExp; run: Handler; kind: Kind }
 /** Which allowance of the visitor a route uses. */
@@ -55,10 +55,13 @@ const allowance: Record<Kind, number> = { page: config.limits.pagePerMinute, api
 // ---------------------------------------------------------------- answers
 
 export const SECURE: Record<string, string> = {
-  'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.geckoterminal.com; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://api.geckoterminal.com; frame-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'x-frame-options': 'DENY', 'cross-origin-opener-policy': 'same-origin-allow-popups',
   'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=()', 'strict-transport-security': 'max-age=31536000',
 }
+/** For the one page that is made to stand inside other websites. Everything else refuses to be framed. */
+const { 'x-frame-options': _never, ...open } = SECURE
+const FRAMED = { ...open, 'content-security-policy': SECURE['content-security-policy']!.replace("frame-ancestors 'none'", 'frame-ancestors *').replace(" frame-src 'self';", '') }
 const packable = (type: string) => /^(text\/|application\/(json|javascript|manifest)|image\/svg)/.test(type)
 
 // Pages and open answers are the same for everybody. While many ask for the same one, it is made and packed once and shared for a moment.
@@ -73,7 +76,7 @@ const pack = (packs: Packs | undefined, how: string, make: () => Promise<Buffer>
 async function send(req: IncomingMessage, res: ServerResponse, r: Exclude<Reply, string | void>, packs?: Packs) {
   const type = r.type ?? 'text/html; charset=utf-8'
   let body = typeof r.body === 'string' ? Buffer.from(r.body) : r.body ?? Buffer.alloc(0)
-  const h: Record<string, string | number> = { ...SECURE, 'content-type': type, 'cache-control': r.cache ?? 'no-cache', ...r.headers }
+  const h: Record<string, string | number> = { ...(r.framed ? FRAMED : SECURE), 'content-type': type, 'cache-control': r.cache ?? 'no-cache', ...r.headers }
   if (packable(type) && body.length > 900 && !h['content-encoding']) {
     const takes = String(req.headers['accept-encoding'] ?? '')
     h.vary = 'accept-encoding'

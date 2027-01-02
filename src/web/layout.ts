@@ -39,7 +39,7 @@ function header(now: string, home: boolean) {
 }
 const footer = () => html`<footer class="foot"><div class="wrap">
   <a class="brand" href="/">${logo(24)}Census</a>
-  <nav aria-label="All pages"><a href="/board">Screener</a><a href="/watchlist">Watchlist</a><a href="/takeover">Takeover</a><a href="/burns">Burns</a><a href="/calls">Calls</a><a href="/docs">Docs</a><a href="/developers">Developers</a><a href="/terms">Terms</a>${config.site.github ? `<a href="${esc(config.site.github)}"${outside(config.site.github)}>GitHub</a>` : ''}${config.site.x ? `<a href="${esc(config.site.x)}"${outside(config.site.x)}>X</a>` : ''}</nav>
+  <nav aria-label="All pages"><a href="/board">Screener</a><a href="/watchlist">Watchlist</a><a href="/takeover">Takeover</a><a href="/burns">Burns</a><a href="/calls">Calls</a><a href="/docs">Docs</a><a href="/developers">Developers</a><a href="/embed">Embed</a><a href="/terms">Terms</a>${config.site.github ? `<a href="${esc(config.site.github)}"${outside(config.site.github)}>GitHub</a>` : ''}${config.site.x ? `<a href="${esc(config.site.x)}"${outside(config.site.x)}>X</a>` : ''}</nav>
   <p>Tokens can lose all their value. You trade at your own risk.</p></div></footer>`
 
 export interface Shell { title: string; about?: string; path: string; body: string; scripts?: string[]; home?: boolean; data?: unknown; card?: string; quiet?: boolean }

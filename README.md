@@ -118,6 +118,22 @@ The code is in [`src/token/dev.ts`](src/token/dev.ts) and [`src/page/takeover.ts
 | A gain | counts for 300 percent at most, and not at all when the liquidity has more than halved |
 | The ranking | needs 5 measured calls on 3 tokens |
 
+## A live chart on any website
+
+One line of HTML puts the chart of a token on another site, with its price, market cap, liquidity, volume and holders, live. [censusscreener.fun/embed](https://censusscreener.fun/embed) writes the line.
+
+```html
+<iframe src="https://censusscreener.fun/embed/xlayer/0xToken?theme=dark" title="Live price chart"
+        width="100%" height="520" style="border:0;border-radius:8px" loading="lazy"></iframe>
+```
+
+| Option | Values |
+|:--|:--|
+| `theme` | `dark`, `light`, or `auto`, which follows the visitor's device |
+| `view` | `chart`, or `bar` for a slim price bar with `height="76"` |
+
+The frame is the only page of Census that other sites can frame. It has no wallet code, no forms and no cookies, and its links open in a new tab. The code is in [`src/web/embed.ts`](src/web/embed.ts).
+
 ## API, client and MCP
 
 Everything the pages show can be read without an account.

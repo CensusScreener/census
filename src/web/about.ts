@@ -52,6 +52,7 @@ route('GET', '/developers', 'page', a => {
     body: html`<section class="page"><div class="wrap wrap--wide"><header class="page__h"><h1>Build with Census</h1><p>Everything the site shows can be read over a public API. No account and no sign-up. ${config.limits.apiPerMinute} requests a minute for each address.</p></header>
     <div class="devs"><section class="fig side"><h2>Ask for a token</h2><pre>curl '${esc(at)}/api/v1/tokens?chain=xlayer&amp;limit=5'</pre><p>Answers are JSON. Exact amounts are text in the smallest unit, dollars are numbers, times are Unix seconds. An error has an <code>error</code> field that says what is wrong. When it says 429, wait the seconds in <code>retry-after</code>.</p></section>
     <section class="fig side"><h2>Live updates</h2><p>One stream of server-sent events for up to 100 tokens, by the <code>id</code> the API gives, and for burns.</p><pre>curl -N '${esc(at)}/live?burns'</pre></section>
+    <section class="fig side"><h2>A live chart on your website</h2><p>One line of HTML shows the chart of any token, live. Add <code>theme=dark</code>, <code>light</code> or <code>auto</code>, and <code>view=bar</code> for a slim price bar.</p><pre>&lt;iframe src="${esc(at)}/embed/xlayer/0xToken?theme=dark" width="100%" height="520" style="border:0;border-radius:8px"&gt;&lt;/iframe&gt;</pre><a class="btn btn--line btn--sm" href="/embed">Make yours</a></section>
     ${npm ? html`<section class="fig side"><h2>In TypeScript or JavaScript</h2><pre>npm install census-client</pre><pre>import { Census } from 'census-client'
 
 const census = new Census()
@@ -89,7 +90,7 @@ route('GET', '/health', 'api', () => {
 })
 route('GET', '/robots.txt', 'file', () => ({ type: 'text/plain; charset=utf-8', cache: 'public, max-age=3600', body: `User-agent: *\nDisallow: /api/\nDisallow: /act/\nDisallow: /burn/\nDisallow: /live\nDisallow: /part/\nDisallow: /search\n${config.site.origin ? `Sitemap: ${config.site.origin}/sitemap.xml\n` : ''}` }))
 route('GET', '/sitemap.xml', 'file', () => {
-  const at = config.site.origin, l = ['/', '/board', '/takeover', '/burns', '/calls', '/census', '/docs', '/developers', '/terms', ...config.chains.map(x => '/board?chain=' + x.slug)]
+  const at = config.site.origin, l = ['/', '/board', '/takeover', '/burns', '/calls', '/census', '/docs', '/developers', '/embed', '/terms', ...config.chains.map(x => '/board?chain=' + x.slug)]
   const slug = new Map(config.chains.map(x => [x.id, x.slug])), t = db.all<{ chain: number; address: string }>('SELECT chain,address FROM tokens WHERE score>0 OR page=1 ORDER BY page DESC, score DESC LIMIT 5000').filter(x => slug.has(x.chain))
   return { type: 'application/xml; charset=utf-8', cache: 'public, max-age=3600', body: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${[...l, ...t.map(x => `/t/${slug.get(x.chain)}/${x.address}`)].map(x => `<url><loc>${esc(at + x)}</loc></url>`).join('')}</urlset>` }
 })

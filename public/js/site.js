@@ -122,6 +122,9 @@ function connect() {
   stream?.close(); stream = null; current = to
   if (!to || (document.hidden && !alerts.length)) return
   stream = new EventSource('/live?' + to)
+  // refused because too many were open: this one tries again a little later
+  const mine = stream
+  stream.addEventListener('error', () => { if (mine.readyState === 2) setTimeout(() => { if (stream === mine) connect() }, 20000) })
   stream.addEventListener('tokens', e => onTokens(JSON.parse(e.data)))
   for (const n of ['trades', 'burn', 'page']) stream.addEventListener(n, e => tell(n, JSON.parse(e.data)))
 }
@@ -156,7 +159,7 @@ for (const b of $$('[data-watch]')) {
 }
 
 // ------------------------------------------------------------ alerts: { k, name, path, above, price, id }
-let alerts = store.get('alerts', [])
+let alerts = data.embed ? [] : store.get('alerts', [])
 export const alertList = () => alerts
 export function setAlerts(l) { alerts = l; store.set('alerts', l); dispatchEvent(new Event('alerts')); connect() }
 function checkAlerts(now) {

@@ -23,6 +23,7 @@ import burner from '../src/burn/burner.json' with { type: 'json' }
 import '../src/web/home.ts'
 import '../src/web/board.ts'
 import '../src/web/token.ts'
+import '../src/web/embed.ts'
 import '../src/web/act.ts'
 import '../src/web/pages.ts'
 import '../src/web/images.ts'
@@ -76,7 +77,7 @@ const pay = async (address: string, p: Person, okb = OKB) => reader.take(burnLog
 
 test('every page answers, carries its protection, and uses none of the words that are not allowed', async () => {
   const { t } = await makeToken(), base = `/t/xlayer/${t.address}`
-  for (const p of ['/', '/board', '/board?tab=new&chain=xlayer', '/board?tab=curve', '/board?tab=top&sort=volume', '/takeover', '/burns', '/calls', '/census', '/watchlist', '/search?q=Token', '/docs', '/developers', '/terms', base, base + '/unlock', base + '/edit', base + '/vote', base + '/versions', '/callers/' + person().address]) {
+  for (const p of ['/', '/board', '/board?tab=new&chain=xlayer', '/board?tab=curve', '/board?tab=top&sort=volume', '/takeover', '/burns', '/calls', '/census', '/watchlist', '/search?q=Token', '/docs', '/developers', '/embed', '/terms', base, base + '/unlock', base + '/edit', base + '/vote', base + '/versions', '/callers/' + person().address]) {
     const r = await get(p)
     assert.equal(r.status, 200, p)
     assert.match(String(r.headers['content-security-policy']), /default-src 'none'; script-src 'self'/, p)
@@ -93,11 +94,39 @@ test('every page answers, carries its protection, and uses none of the words tha
 test('cheat 32: a token cannot write code into the site with its name', async () => {
   const { t } = await makeToken()
   setToken(t, { name: '</script><img src=x onerror=alert(1)>', symbol: '"><svg onload=1>' })
-  for (const p of [`/t/xlayer/${t.address}`, `/t/xlayer/${t.address}/unlock`, '/search?q=' + encodeURIComponent('</script><img src=x>'), '/board?tab=new', '/search?q=%22%3E%3Csvg%20onload=1%3E']) {
+  for (const p of [`/t/xlayer/${t.address}`, `/embed/xlayer/${t.address}`, `/embed/xlayer/${t.address}?view=bar`, `/embed?token=xlayer:${t.address}`, `/t/xlayer/${t.address}/unlock`, '/search?q=' + encodeURIComponent('</script><img src=x>'), '/board?tab=new', '/search?q=%22%3E%3Csvg%20onload=1%3E']) {
     const r = await get(p)
     assert.equal(r.status, 200)
     assert.ok(!/<img src=x|<svg onload/i.test(r.text), p)
   }
+})
+
+test('a chart for other websites: only it can be framed, and it can do nothing but show', async () => {
+  const { t } = await makeToken(), path = `/embed/xlayer/${t.address}`
+  for (const q of ['', '?theme=light', '?theme=auto', '?view=bar', '?theme=nonsense&view=%3Cscript%3E']) {
+    const r = await get(path + q), csp = String(r.headers['content-security-policy'])
+    assert.equal(r.status, 200, q)
+    assert.equal(r.headers['x-frame-options'], undefined, q)
+    assert.match(csp, /default-src 'none'; script-src 'self'/); assert.match(csp, /frame-ancestors \*/); assert.ok(!/frame-ancestors 'none'|frame-src/.test(csp))
+    assert.equal(r.headers['set-cookie'], undefined)
+    // nothing to sign, to pay or to connect, and every link leaves the frame
+    assert.ok(!/js\/(sign|burn|edit|vote|token)\.js|<form|<input|data-sign|nonsense/.test(r.text), q)
+    for (const a of r.text.match(/<a [^>]*>/g) ?? []) assert.match(a, /target="_blank"/, a)
+    assert.ok(r.text.includes(`data-theme="${q.includes('light') ? 'light' : 'dark'}"`), q)
+    assert.equal(r.text.includes('js/chart.js'), !q.includes('bar'), q)
+  }
+  // a token that is not there says so inside the frame, and still does not open the rest of the site to frames
+  const none = await get('/embed/xlayer/nothing')
+  assert.equal(none.status, 404); assert.equal(none.headers['x-frame-options'], undefined); assert.match(none.text, /no token at this address/i)
+  for (const p of ['/', `/t/xlayer/${t.address}`, `/t/xlayer/${t.address}/unlock`, '/embed', '/api/v1/chains']) { const r = await get(p); assert.equal(r.headers['x-frame-options'], 'DENY', p); assert.match(String(r.headers['content-security-policy']), /frame-ancestors 'none'/, p) }
+})
+
+test('the line to paste names the token by its address alone, never by a name it gave itself', async () => {
+  const { t } = await makeToken()
+  setToken(t, { name: '"></iframe><script src=//x>', symbol: '" onload="x' })
+  const r = await get(`/embed?token=xlayer:${t.address}`)
+  const line = /<pre id="code">([^<]*)<\/pre>/.exec(r.text)![1]!.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;|&#34;/g, '"').replace(/&amp;/g, '&')
+  assert.match(line, new RegExp(`^<iframe src="https?://[a-z0-9.:-]+/embed/xlayer/${t.address}\\?theme=dark" title="Live price chart" width="100%" height="520" style="border:0;border-radius:8px" loading="lazy"></iframe>$`))
 })
 
 test('cheat 33: files outside the public folder cannot be read', async () => {

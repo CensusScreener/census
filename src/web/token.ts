@@ -82,6 +82,11 @@ function devPanel(t: Token): string {
   return html`<section class="fig side"><h2>The developer</h2><ul class="kv"><li><span>Wallet</span>${wallet(t.chain, d.creator)}</li><li><span>Holds now</span><b>${share(d.held)}</b></li><li><span>Held at most</span><b>${d.whole ? share(d.peak) : BigInt(d.peak) > 0n ? 'over ' + share(d.peak) : 'n/a'}</b></li><li><span>Sold</span><b>${share(d.sold)}</b></li>${wallets.length > 1 ? `<li><span>Counted with it</span><b>${wallets.length - 1} more ${wallets.length === 2 ? 'wallet' : 'wallets'}</b></li>` : ''}</ul>${moves.length ? `<ul class="moves">${moves.map(m => `<li><span>${MOVE[m.kind]} ${amount(units(BigInt(m.amount), t.decimals))}</span>${m.ts ? time(m.ts) : ''}${tx(t.chain, m.tx, 'Proof')}</li>`).join('')}</ul>` : ''}</section>`
 }
 
+/** The chart as the page and the frame for other websites both show it. */
+export const chartFigure = () => html`<figure class="fig chart" id="chart"><div class="chart__bar"><div class="steps" role="group" aria-label="Time per candle"><button type="button" data-step="60">1m</button><button type="button" data-step="300" class="on">5m</button><button type="button" data-step="900">15m</button><button type="button" data-step="3600">1h</button><button type="button" data-step="14400">4h</button><button type="button" data-step="86400">1d</button></div><div class="steps steps--v"><button type="button" data-show="price" class="on">Price</button><button type="button" data-show="cap">Market cap</button></div></div><div class="chart__in"><p class="chart__read" aria-live="off"></p><canvas aria-label="Price chart"></canvas><p class="chart__none" hidden></p></div></figure>`
+/** What the scripts of a page know about its token. */
+export const chartToken = (t: Token) => ({ id: t.id, chain: chainById.get(t.chain)!.slug, chainId: t.chain, address: t.address, name: nameOf(t), symbol: t.symbol, solana: isSolana(t.chain), price: t.price, cap: t.mcap, path: pathOf(t), api: t.source === 'api', created: t.created_at, ...listed(t) })
+
 // ---------------------------------------------------------------- the lists under the chart
 
 export const tradeRow = (r: ReturnType<typeof tradeData>, sym: string) => `<li class="${r.buy ? 'is-buy' : 'is-sell'}"><time data-ts="${r.ts}">${ago(r.ts)}</time><b>${r.buy ? 'Buy' : 'Sell'}</b><span class="r">${r.usd}</span><span class="r c-am">${r.amount} ${sym}</span><span class="r c-pr">${r.price}</span><a class="r adr" href="${esc(r.tx)}" target="_blank" rel="noopener noreferrer">${r.wallet || 'Open'}</a></li>`
@@ -128,7 +133,7 @@ route('GET', '/t/:chain/:address', 'page', async a => {
     title: `${name} (${t.symbol}) ${price(t.price)} on ${c.name} | Census`, path: base, card: `/card${base.slice(2)}.jpg`,
     about: `${name} on ${c.name}: price ${price(t.price)}, market cap ${money(t.mcap)}, liquidity ${money(t.liquidity)}, ${t.holders ? count(t.holders) + ' holders, ' : ''}checks, and who runs its page.`,
     scripts: ['chart', 'token', 'sign', 'burn'],
-    data: { token: { id: t.id, chain: c.slug, chainId: t.chain, address: t.address, name, symbol: t.symbol, solana: isSolana(t.chain), price: t.price, cap: t.mcap, path: base, api: t.source === 'api', created: t.created_at, ...listed(t) } },
+    data: { token: chartToken(t) },
     body: html`${s?.content.banner ? `<div class="banner"><img src="/img/${s.content.banner}" alt=""></div>` : ''}
 <section class="page page--token${s?.content.banner ? ' has-banner' : ''}"><div class="wrap wrap--wide">
   <header class="tok">${pic(t, 'tok__pic', 84)}
@@ -141,7 +146,8 @@ route('GET', '/t/:chain/:address', 'page', async a => {
   ${stats(t)}
   ${t.pad_state === 'curve' ? `<div class="curve"><span>On ${PADS[t.pad ?? ''] ?? 'its'} curve, <b data-f="f">${percent(t.pad_progress ?? 0)}</b> filled</span><i><u style="width:${Math.max(0.5, Math.min(100, t.pad_progress ?? 0)).toFixed(1)}%"></u></i><small>When it is full, it moves to a DEX.</small></div>` : ''}
   <div class="cols"><div class="cols__main">
-    <figure class="fig chart" id="chart"><div class="chart__bar"><div class="steps" role="group" aria-label="Time per candle"><button type="button" data-step="60">1m</button><button type="button" data-step="300" class="on">5m</button><button type="button" data-step="900">15m</button><button type="button" data-step="3600">1h</button><button type="button" data-step="14400">4h</button><button type="button" data-step="86400">1d</button></div><div class="steps steps--v"><button type="button" data-show="price" class="on">Price</button><button type="button" data-show="cap">Market cap</button></div></div><div class="chart__in"><p class="chart__read" aria-live="off"></p><canvas aria-label="Price chart"></canvas><p class="chart__none" hidden></p></div></figure>
+    ${chartFigure()}
+    <p class="src own">Is this your token? <a href="/embed?token=${c.slug}:${t.address}">Put this live chart on your own website</a></p>
     <section class="fig tabs" id="tabs"><nav class="tabs__n">${tabs.map(([id, n], i) => `<a href="#${id}"${i ? '' : ' class="on"'} data-tab="${id}">${n}</a>`).join('')}</nav>${tabs.map(([id, n, body], i) => `<div class="tab" id="${id}"${i ? '' : ' data-first'}><h2 class="vh">${n}</h2>${body}</div>`).join('')}</section>
   </div>
   <aside class="cols__side"><section class="fig side" id="checks"><h2>Checks</h2><div id="ck">${checksList(saved(t) ?? LOADING)}</div></section>${pagePanel(t, p)}<div id="dev">${devPanel(t)}</div></aside></div>
