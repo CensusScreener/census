@@ -50,7 +50,8 @@ export function askKey(want, title = 'Your second key signs too', words = 'Choos
     }
     file.addEventListener('change', async () => { const f = file.files[0]; if (f) await use(f.size < 20000 ? await f.text() : ''); file.value = '' })
     const box = make('dialog', { class: 'keyask' }, make('h2', {}, title), make('p', {}, words), make('label', { class: 'drop' }, make('b', {}, 'Choose the key file'), make('small', {}, 'census-key.txt'), file),
-      make('form', { method: 'dialog', class: 'inline', onsubmit: e => { e.preventDefault(); void use(text.value) } }, text, make('button', { class: 'btn btn--line btn--sm' }, 'Use it')), say)
+      make('form', { method: 'dialog', class: 'inline', onsubmit: e => { e.preventDefault(); void use(text.value) } }, text, make('button', { class: 'btn btn--line btn--sm' }, 'Use it')), say,
+      make('div', { class: 'act' }, make('button', { type: 'button', class: 'btn btn--line btn--sm', onclick: () => box.close() }, 'Close')))
     box.addEventListener('close', () => { box.remove(); got ? done(got) : fail(new Error('The second key did not sign. Nothing was changed.')) })
     document.body.append(box)
     box.showModal()

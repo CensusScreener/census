@@ -50,10 +50,12 @@ function save(k) {
 function finish(seed, key) {
   at(2)
   tell('The key is safe with you. Last step, both sign.')
-  show(button('Sign and add the key', async () => { await step('add', seed, key); done('Your second key is on.') }))
+  show(button('Sign and add the key', async () => { await step('add', seed, key); done('Both have signed, and X Layer has checked it.') }))
 }
 function done(text) {
   steps.forEach(l => { l.classList.remove('on'); l.classList.add('past') })
+  $('h2', box).lastChild.textContent = 'Your second key is on'
+  $('p', box).textContent = 'It covers every page of this wallet.'
   say(out, text, 'good')
   show(make('a', { class: 'btn btn--lamp', href: '/keys/' + w.address }, 'See it'))
 }
@@ -66,7 +68,7 @@ function there(s) {
   const again = text => { say(out, text, 'good'); setTimeout(() => location.reload(), 1800) }
   const stop = button('It is not lost, stop it', async () => { await step('stop', await askKey(s.key, 'Stop the removal')); again('Stopped. The key stays.') })
   if (s.lost_at) return show(make('div', { class: 'act' }, stop, s.now >= s.lost_at ? button('Remove it now', async () => { await step('finish'); again('The key is removed.') }, 'btn--line') : null))
-  show(make('div', { class: 'act' }, make('a', { class: 'btn btn--lamp', href: '/keys/' + w.address }, 'See what it signed'),
+  show(make('div', { class: 'act act--three' }, make('a', { class: 'btn btn--lamp', href: '/keys/' + w.address }, 'See what it signed'),
     button('Remove the key', async () => { await step('remove', await askKey(s.key, 'Remove the second key', 'The key has to agree. Choose the file you saved.')); again('The key is removed.') }, 'btn--line'),
     button('I have lost it', async () => { await step('lost'); again('It is removed in seven days, unless the key says stop.') }, 'btn--line')))
 }
