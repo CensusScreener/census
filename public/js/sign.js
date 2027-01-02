@@ -1,5 +1,6 @@
 // Wallets. EVM wallets announce themselves (EIP-6963), Solana wallets too (Wallet Standard). Nothing is asked for until somebody presses a button.
 import { $, ask, data, make, store } from './site.js'
+import { askKey, work } from './key.js'
 
 const evm = new Map(), sol = new Map()
 addEventListener('eip6963:announceProvider', e => { const { info, provider } = e.detail ?? {}; if (info?.uuid && provider?.request) evm.set(info.rdns || info.uuid, { id: info.rdns || info.uuid, name: String(info.name).slice(0, 40), icon: info.icon, provider }) })
@@ -87,9 +88,34 @@ export async function act(action, d, tell = () => {}, kind = data.token.solana ?
   tell('Please sign in your wallet. It costs nothing.')
   const signature = await sign(w, m.message)
   if (action === 'pay') return { wallet: w, signature, time: m.act.time }
+  if (m.second) {
+    // this page has a second key: it signs the same change, and X Layer checks it before anything is written
+    tell('Your second key signs too.')
+    const seed = await askKey(m.second.key)
+    tell('The second key is signing. This takes a few seconds.')
+    const { sig } = await work(seed, m.second.digest)
+    tell('X Layer is checking the signature.')
+    await delivered(w, await ask('/key/seal', { act: m.act, signature, keySig: sig }), tell)
+  }
   tell('Sending.')
   await ask('/act/send', { act: m.act, signature })
   return { wallet: w }
+}
+
+/** Census sends it and pays the network fee. When it cannot, the person's own wallet does. */
+export async function delivered(w, r, tell = () => {}) {
+  if (r.tx) return r.tx
+  tell(`Please send it from your wallet. It costs a tiny network fee in ${r.chain.coin}.`)
+  await onChain(w, r.chain)
+  const tx = await send(w, { to: r.self.to, data: r.self.data })
+  tell('Waiting for X Layer.')
+  for (let i = 0; i < 60; i++) {
+    await new Promise(x => setTimeout(x, 1500))
+    const s = await ask('/key/seen?tx=' + tx).catch(() => null)
+    if (s?.state === 'done') return tx
+    if (s?.state === 'failed') throw new Error('The transaction did not go through. Nothing was changed.')
+  }
+  throw new Error('X Layer has not taken it yet. Please look again in a moment.')
 }
 
 /** Brings an EVM wallet to a chain, and adds the chain when the wallet has never seen it. */

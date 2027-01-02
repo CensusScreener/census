@@ -38,6 +38,16 @@ A wallet counts as the payer when it sent the transaction, or when it signed for
 
 Paying does not give the right to write. Every version stays in the public history. Words and pictures go through a filter first: links that try to trick, invitations to private chats, private data, abuse and nude pictures are refused.
 
+## The second key
+
+- The wallet that runs a page can add a second key. It is an SLH-DSA-SHA2-128s key (FIPS 205), made in the browser and saved by its owner. Census never gets it.
+- From then on a changed page, an answer, and naming another wallet count only when the wallet and the key have both signed. Wallets the developer has named need the developer's key too.
+- The key signs the SHA-256 of the whole signed text. `SecondKey.sol` on X Layer checks the signature with the chain's built-in function at `0x786C617965720000000000000000000000000101` and keeps the result. Only then is anything written.
+- One key covers every page of that wallet on the five EVM chains. Solana wallets cannot have one, because the contract checks the signature of an EVM wallet.
+- A lost key is removed seven days after the wallet has asked for it. The page says so all the time, and the key can stop it.
+- When X Layer does not answer, a page with a second key stays as it is.
+- When a developer has sold everything, the page goes to the holders as always, and the developer's key has no say any more. A runner can add one of their own.
+
 ## When a developer has sold everything
 
 - The developer's wallets are the one that made the token and, when it moved a meaningful part to fresh wallets, those wallets too, up to three steps away. Moving tokens is not selling.

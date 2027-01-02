@@ -5,7 +5,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { dataDir } from './config.ts'
 import { db } from './db.ts'
 
-export const KEPT = ['pages', 'contents', 'judges', 'links', 'images', 'history', 'rounds', 'candidates', 'ballots', 'recalls', 'intents', 'burns', 'questions', 'calls', 'reports']
+export const KEPT = ['pages', 'contents', 'judges', 'links', 'images', 'history', 'rounds', 'candidates', 'ballots', 'recalls', 'intents', 'burns', 'questions', 'calls', 'reports', 'sealed']
 const folder = join(dataDir, 'backups')
 
 /** A small file a day, the last fourteen are kept. */
@@ -35,6 +35,7 @@ export function restore(from: string): Record<string, number> {
     db.raw.exec('BEGIN')
     for (const t of KEPT) {
       const cols = db.raw.prepare(`SELECT name FROM pragma_table_info('${t}', 'b')`).all().map((c: any) => c.name).join(',')
+      if (!cols) { n[t] = 0; continue } // a copy from before this table was there
       n[t] = Number(db.raw.prepare(`INSERT INTO main.${t}(${cols}) SELECT ${cols} FROM b.${t}`).run().changes)
     }
     db.raw.exec('COMMIT')

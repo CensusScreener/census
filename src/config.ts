@@ -47,6 +47,8 @@ export interface ChainConfig {
 export interface Config {
   site: { name: string; origin: string; github: string; x: string; npm?: boolean }
   coin: { symbol: string; chain: number; address: string; buyUrl: string; taxPercent: number; payoutFromOkb?: string; burners: { address: string; fromBlock: number }[] }
+  /** the contract that holds the second keys, and the block it was made in */
+  secondKey: { address: string; fromBlock: number }
   prices: { pageOkb: string; questionOkb: string; callOkb: string; minPartOkb: string; slippageBps: number; deadlineSeconds: number }
   flap: { portal: string; wokb: string; dead: string }
   board: { pageSize: number; minLiquidityTrendingUsd: number; minTradersTrending: number; minLiquidityTopUsd: number; maxVolumeToLiquidity: number }
@@ -97,6 +99,7 @@ function load(): Config {
   const only = process.env.CENSUS_CHAINS?.split(',')
   if (only) c.chains = c.chains.filter(x => only.includes(x.slug))
   c.coin.address = c.coin.address.toLowerCase()
+  c.secondKey = { address: (c.secondKey?.address ?? '').toLowerCase(), fromBlock: c.secondKey?.fromBlock ?? 0 }
   c.coin.burners = c.coin.burners.map(b => ({ ...b, address: b.address.toLowerCase() }))
   return c
 }
@@ -123,3 +126,6 @@ export function normalAddress(chain: number, a: string): string | null {
   if (isSolana(chain)) return /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(a) ? a : null
   return /^0x[0-9a-fA-F]{40}$/.test(a) ? a.toLowerCase() : null
 }
+
+/** True once the contract of the second keys is filled in. Until then nothing on the site speaks of them. */
+export const keyReady = () => config.secondKey.address !== ''

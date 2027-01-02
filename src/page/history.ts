@@ -2,7 +2,7 @@
 import { db } from '../db.ts'
 import { now } from '../util/num.ts'
 
-export type Kind = 'part' | 'paid' | 'edit' | 'propose' | 'decided' | 'released' | 'vote' | 'runner' | 'left' | 'recall' | 'report' | 'removed' | 'back' | 'link'
+export type Kind = 'part' | 'paid' | 'edit' | 'propose' | 'decided' | 'released' | 'vote' | 'runner' | 'left' | 'recall' | 'report' | 'removed' | 'back' | 'link' | 'key'
 export interface Line { id: number; ts: number; kind: Kind; text: string; who: string | null; tx: string | null; data: string | null }
 export const listeners = new Set<(chain: number, token: string) => void>()
 

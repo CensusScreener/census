@@ -1,5 +1,5 @@
 // The public API. Read only, no account. Every number is the same one the pages show.
-import { burner, burnReady, chainById, chainBySlug, config } from '../config.ts'
+import { burner, burnReady, chainById, chainBySlug, config, keyReady } from '../config.ts'
 import { db } from '../db.ts'
 import { list, search, SORTS, TABS, type Tab } from '../market/lists.ts'
 import { poolById, type Token } from '../market/store.ts'
@@ -15,6 +15,7 @@ import { questions } from '../page/ask.ts'
 import { callsBy, callsOn, latestCalls, ranking, recordOf, type Call } from '../page/calls.ts'
 import { burnByTx, burns, totals } from '../burn/indexer.ts'
 import { Refused, walletFor } from '../auth/messages.ts'
+import { guardOf, keyOf, keys, keyTotals, latestSeals } from '../key/second.ts'
 import { bps, now } from '../util/num.ts'
 import { json, route, type Ask, type Reply } from './http.ts'
 import { apiBurn, apiToken, explorerTx } from './data.ts'
@@ -85,8 +86,9 @@ route('GET', V + '/tokens/:chain/:address/developer', 'api', async a => {
   return give(d ? { wallet: d.creator, found_from: d.found, wallets_followed: devWallets(t.id), state: d.state, state_since: d.since, held_at_most: d.peak, holds: d.held, sold: d.sold, burned: d.burned, in_contracts: d.locked, whole_history_read: !!d.whole, moves: devMoves(t.id, 100).map(m => ({ kind: m.kind, amount: m.amount, from: m.wallet, to: m.other, at: m.ts, tx: m.tx })) } : { wallet: null, state: 'unknown' }, 30)
 })
 route('GET', V + '/tokens/:chain/:address/page', 'api', async a => {
-  const t = await tok(a), p = pageOf(t.chain, t.address), s = shown(t), r = roundOf(t.chain, t.address), at = config.site.origin
+  const t = await tok(a), p = pageOf(t.chain, t.address), s = shown(t), r = roundOf(t.chain, t.address), at = config.site.origin, guard = guardOf(t)
   return give({
+    second_key: guard ? { wallet: guard.wallet, key: guard.key, since: guard.since, reported_lost_until: guard.lost_at || null } : null,
     full: !!p.on_at, on_since: p.on_at, paid_by: p.label, okb_burned: p.okb, okb_needed: p.price === '0' ? null : p.price, run_by: p.run_by, runner: p.runner, released_at: p.released_at,
     content: s ? { text: s.content.text, logo: s.content.logo ? `${at}/img/${s.content.logo}` : null, banner: s.content.banner ? `${at}/img/${s.content.banner}` : null, links: s.content.links.filter(l => !l.hidden).map(l => ({ kind: l.kind, url: l.url })), written_by: s.row.by || null, role: s.row.role, at: s.row.at } : null,
     vote: r ? { state: r.state, opened: r.opened, stand_until: r.stand_until, closes: r.closes, block: r.block, candidates: standings(r.id).list.map(c => ({ wallet: c.wallet, words: c.words, wallets: c.wallets, weight: c.weight })) } : null,
@@ -99,6 +101,11 @@ route('GET', V + '/tokens/:chain/:address/calls', 'api', async a => { const t = 
 route('GET', V + '/tokens/:chain/:address/history', 'api', async a => { const t = await tok(a); return give({ history: historyOf(t.chain, t.address, 300).map(h => ({ at: h.ts, kind: h.kind, text: h.text, wallet: h.who, tx: h.tx })) }) })
 route('GET', V + '/burns', 'api', a => { const t = totals(); return give({ coin: config.coin.address || null, contract: burnReady() ? burner().address : null, burned: t.burned, okb: t.okb, count: t.n, wallets: t.wallets, burns: burns(n(a, 'limit', 200, 50)).map(apiBurn) }) })
 route('GET', V + '/burns/:tx', 'api', a => { const l = burnByTx(a.params[0]!.toLowerCase()); if (!l.length) throw new Refused('There is no burn with this transaction.', 404); return give({ burns: l.map(apiBurn), url: explorerTx(config.coin.chain, l[0]!.tx) }, 300) })
+const sealOut = (s: ReturnType<typeof latestSeals>[number]) => ({ wallet: s.wallet, key: s.key, page: s.page, content: s.content, chain: s.chain ? chainById.get(s.chain)?.slug : null, token: s.token ?? null, action: s.action ?? null, at: s.ts, block: s.block, tx: s.tx, signed_text: s.content ? db.get<{ body: string }>('SELECT body FROM sealed WHERE content=?', s.content)?.body ?? null : null })
+const keyOut = (k: NonNullable<ReturnType<typeof keyOf>>) => ({ wallet: k.wallet, key: k.key, since: k.since, reported_lost_until: k.lost_at || null })
+const noKeys = () => { if (!keyReady()) throw new Refused('There are no second keys yet.', 404) }
+route('GET', V + '/keys', 'api', a => { noKeys(); const t = keyTotals(); return give({ contract: config.secondKey.address, chain: chainById.get(config.coin.chain)!.slug, algorithm: 'SLH-DSA-SHA2-128s', wallets: t.keys, signed_changes: t.seals, keys: keys(n(a, 'limit', 200, 50)).map(keyOut), latest: latestSeals(n(a, 'limit', 200, 50)).map(sealOut) }) })
+route('GET', V + '/keys/:wallet', 'api', a => { noKeys(); const w = walletFor(1, a.params[0]!), k = keyOf(w); return give({ wallet: w, second_key: k ? keyOut(k) : null, signed: latestSeals(200, w).map(sealOut) }) })
 route('GET', V + '/callers', 'api', a => give({ callers: ranking(n(a, 'limit', 200, 50)).map(record) }, 30))
 route('GET', V + '/callers/:wallet', 'api', a => { const w = walletFor(a.params[0]!.startsWith('0x') ? 1 : config.relay.solana, a.params[0]!); return give({ ...record(recordOf(w)), list: callsBy(w).map(call) }) })
 route('GET', V + '/calls', 'api', a => give({ calls: latestCalls(n(a, 'limit', 200, 50)).map(call) }))

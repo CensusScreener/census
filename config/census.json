@@ -20,6 +20,10 @@
       }
     ]
   },
+  "secondKey": {
+    "address": "0xab25d20a761ea50fcbf192d31e7c21d34e6e0947",
+    "fromBlock": 80130723
+  },
   "prices": {
     "pageOkb": "1",
     "questionOkb": "0.02",

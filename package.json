@@ -22,6 +22,7 @@
     "viem": "2.58.18"
   },
   "devDependencies": {
+    "@noble/post-quantum": "0.7.1",
     "@types/node": "24.19.5",
     "playwright-core": "1.66.1",
     "typescript": "5.9.3"

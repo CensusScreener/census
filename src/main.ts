@@ -1,5 +1,5 @@
 // Starts everything: one reader for each chain, the burn reader, the watchers behind the pages, and the web server.
-import { burnReady, chainById, config, dataDir, port } from './config.ts'
+import { burnReady, chainById, config, dataDir, keyReady, port } from './config.ts'
 import { db } from './db.ts'
 import { EvmReader } from './chain/evm.ts'
 import { SolanaReader } from './chain/solana.ts'
@@ -9,6 +9,9 @@ import { SolanaLists } from './source/solana.ts'
 import { HolderCounts } from './source/holders.ts'
 import { BurnReader } from './burn/indexer.ts'
 import { payOut } from './burn/payout.ts'
+import { inTurn } from './chain/purse.ts'
+import { KeyReader } from './key/second.ts'
+import { setKeys } from './web/keys.ts'
 import { tokenById } from './market/store.ts'
 import { pruneSome } from './market/prune.ts'
 import { closeRounds, watchPages } from './page/takeover.ts'
@@ -50,6 +53,8 @@ for (const r of [...nodes, ...solana, solanaLists, lists, ...prices]) r.onTrades
 holderCounts.onCount = tell
 burnReader.onBurn = b => tellBurn(apiBurn(b))
 listeners.add(tellPage)
+const keyReader = keyReady() ? new KeyReader() : null
+setKeys(keyReader)
 setPay(() => coinReader?.native ?? null, burnReady() ? burnReader : null)
 
 let stopping = false
@@ -67,7 +72,7 @@ every(config.takeover.checkEverySeconds, 'pages', () => watchPages(), 60)
 every(30, 'votes', async () => { closeProposals(); await closeRounds() })
 every(60, 'calls', () => settleCalls())
 every(60, 'unfinished burns', () => (burnReady() ? burnReader.mend() : undefined))
-every(600, 'payout', async () => { const p = await payOut(); if (p) console.log(new Date().toISOString(), `payout of ${p.okb} OKB, ${p.tx}`) }, 90)
+every(600, 'payout', async () => { const p = await inTurn(() => payOut()); if (p) console.log(new Date().toISOString(), `payout of ${p.okb} OKB, ${p.tx}`) }, 90)
 every(20, 'prune', () => pruneSome())
 every(3600, 'backup', () => { const day = new Date().toISOString().slice(0, 10); if (db.meta('backup') !== day) { backup(day); db.setMeta('backup', day) } }, 300)
 // Tokens somebody has open that come from the lists get a fresh price twice a minute.
@@ -80,6 +85,7 @@ every(30, 'open tokens', async () => {
 setHealth(() => ({
   chains: [...nodes.map(r => ({ chain: r.chain.slug, seconds_behind: Math.round(secondsBehind(r)), read_at: r.lastOkAt || null, ok: r.lastOkAt > 0 && Date.now() / 1000 - r.lastOkAt < 120 })), ...solana.map(r => ({ chain: r.chain.slug, seconds_behind: null, read_at: r.lastPoll || r.lastCreate || null, ok: true })), ...prices.map(r => ({ chain: r.chain.slug, seconds_behind: r.lastOk ? Math.floor(Date.now() / 1000) - r.lastOk : null, read_at: r.lastOk || null, prices: r.count, ok: Date.now() / 1000 - r.lastOk < 120 }))],
   burns: burnReady() ? { read_at: burnReader.lastOkAt || null, ok: Date.now() / 1000 - burnReader.lastOkAt < 60 } : null,
+  second_keys: keyReader ? { read_at: keyReader.lastOkAt || null, ok: Date.now() / 1000 - keyReader.lastOkAt < 120 } : null,
 }))
 
 startLive()
@@ -91,6 +97,7 @@ for (const r of prices) void r.run()
 if (solana.length) void solanaLists.run()
 holderCounts.run()
 if (burnReady()) void burnReader.run()
+void keyReader?.run()
 void warmPhotos()
 console.log(`Census runs on port ${port}, ${config.chains.length} chains, data in ${dataDir}${burnReady() ? '' : ', the coin is not set yet'}`)
 
@@ -98,6 +105,7 @@ async function stop() {
   if (stopping) return
   stopping = true
   for (const r of [...nodes, ...solana, solanaLists, lists, ...prices, holderCounts, burnReader]) r.end()
+  keyReader?.end()
   stopLive()
   server.close()
   server.closeIdleConnections()

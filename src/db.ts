@@ -84,6 +84,15 @@ CREATE INDEX IF NOT EXISTS questions_token ON questions(chain, token, id DESC);
 CREATE TABLE IF NOT EXISTS calls(id INTEGER PRIMARY KEY, chain INTEGER NOT NULL, token TEXT NOT NULL, ref TEXT UNIQUE NOT NULL, caller TEXT NOT NULL, tx TEXT NOT NULL, block INTEGER NOT NULL, at INTEGER NOT NULL, spot REAL, entry REAL, liquidity REAL, own INTEGER NOT NULL DEFAULT 0, r1 REAL, r2 REAL, result REAL, void TEXT);
 CREATE INDEX IF NOT EXISTS calls_token ON calls(chain, token, id DESC);
 CREATE INDEX IF NOT EXISTS calls_caller ON calls(caller, id DESC);
+-- second keys, as the contract says, and everything they signed
+CREATE TABLE IF NOT EXISTS keys(wallet TEXT PRIMARY KEY, key TEXT NOT NULL, since INTEGER NOT NULL, lost_at INTEGER NOT NULL DEFAULT 0, tx TEXT NOT NULL) WITHOUT ROWID;
+CREATE TABLE IF NOT EXISTS seals(tx TEXT NOT NULL, idx INTEGER NOT NULL, block INTEGER NOT NULL, ts INTEGER NOT NULL, wallet TEXT NOT NULL, page TEXT NOT NULL, content TEXT NOT NULL, key TEXT NOT NULL, PRIMARY KEY(tx, idx)) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS seals_ts ON seals(ts DESC);
+CREATE INDEX IF NOT EXISTS seals_content ON seals(content);
+CREATE INDEX IF NOT EXISTS seals_wallet ON seals(wallet, ts DESC);
+CREATE TABLE IF NOT EXISTS sealed(content TEXT PRIMARY KEY, chain INTEGER NOT NULL, token TEXT NOT NULL, page TEXT NOT NULL, action TEXT NOT NULL, body TEXT NOT NULL, at INTEGER NOT NULL) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS sealed_token ON sealed(chain, token, at DESC);
+CREATE INDEX IF NOT EXISTS devs_creator ON devs(creator);
 CREATE TABLE IF NOT EXISTS reports(id INTEGER PRIMARY KEY, chain INTEGER NOT NULL, token TEXT NOT NULL, what TEXT NOT NULL, target TEXT NOT NULL, reason TEXT NOT NULL, words TEXT NOT NULL, by TEXT NOT NULL, sig TEXT NOT NULL, at INTEGER NOT NULL, state TEXT NOT NULL DEFAULT 'open', UNIQUE(chain, token, target, by));
 `
 

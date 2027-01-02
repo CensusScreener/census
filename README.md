@@ -106,6 +106,26 @@ The code is in [`src/token/dev.ts`](src/token/dev.ts) and [`src/page/takeover.ts
 
 </details>
 
+## The second key
+
+<picture><source media="(prefers-color-scheme: light)" srcset="docs/img/second-light.webp"><img src="docs/img/second-dark.webp" alt="The wallet and the second key sign, the contract SecondKey on X Layer checks it, and only then the page changes" width="100%"></picture>
+
+Whoever holds a developer's wallet can change what the page says. A thief, or one day a quantum computer that works out the key behind a signature. So a wallet can add a second key at [/keys](https://censusscreener.fun/keys), and from then on both have to sign.
+
+| | The wallet | The second key |
+|---|---|---|
+| Signature | ECDSA on secp256k1 | SLH-DSA-SHA2-128s, FIPS 205 |
+| Rests on | elliptic curves | hash functions |
+| Size of a signature | 65 bytes | 7,856 bytes |
+| Lives | in the wallet | in a file its owner keeps |
+| Checked by | the site | X Layer, in `SecondKey.sol` |
+
+The contract calls the signature check that X Layer has built in at `0x786C617965720000000000000000000000000101`. It is at [`0xab25…0947`](https://www.oklink.com/x-layer/address/0xab25d20a761ea50fcbf192d31e7c21d34e6e0947), has no owner and keeps no money. What a key has signed can be read at `/api/v1/keys/:wallet`, with the full text behind every hash, so anybody can do the check again:
+
+```bash
+node scripts/check-seal.ts 0xTheTransaction
+```
+
 ## Questions and calls
 
 **A question** costs a small burn and stays on the page, answered or not. The answer is signed by the developer's wallet or by the runner, and the signed text contains the question, so it cannot be moved under another one.

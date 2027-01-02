@@ -63,6 +63,7 @@ function call(p: any, block: number): string {
     const { args } = decodeFunctionData({ abi: multicall3Abi, data: data as any }) as any
     return encodeFunctionResult({ abi: multicall3Abi, functionName: 'aggregate3', result: args[0].map((x: any) => { try { return { success: true, returnData: call({ to: x.target, data: x.callData }, block) as any } } catch { return { success: false, returnData: '0x' } } }) } as any)
   }
+  if (to === c.secondKey?.address?.toLowerCase()) return '0x' + '0'.repeat(256) // nobody has a second key
   if (data.startsWith('0x70a08231')) return w32(balance(to, '0x' + data.slice(34, 74), block))
   if (data.startsWith('0x18160ddd')) return w32(supplies.get(to) ?? 0n)
   if (data.startsWith('0x313ce567')) return w32(18n)
@@ -90,8 +91,8 @@ globalThis.fetch = (async (url: any, init: any) => {
   for (const [k, f] of web) if (u.startsWith(k)) return f(u, init)
   if (!u.startsWith('http://node.test/')) return new Response('no', { status: 404 })
   if (nodesDown) throw new Error('fetch failed')
-  const body = JSON.parse(init.body), one = (b: any) => { try { return { jsonrpc: '2.0', id: b.id, result: answer(b.method, b.params) } } catch (e: any) { return { jsonrpc: '2.0', id: b.id, error: { code: e.code ?? -32000, message: e.message, data: e.data } } } }
-  return Response.json(Array.isArray(body) ? body.map(one) : one(body))
+  const body = JSON.parse(init.body), one = async (b: any) => { try { return { jsonrpc: '2.0', id: b.id, result: await answer(b.method, b.params) } } catch (e: any) { return { jsonrpc: '2.0', id: b.id, error: { code: e.code ?? -32000, message: e.message, data: e.data } } } }
+  return Response.json(Array.isArray(body) ? await Promise.all(body.map(one)) : await one(body))
 }) as typeof fetch
 
 // ---------------------------------------------------------------- people

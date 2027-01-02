@@ -32,6 +32,27 @@ Written by the people who built it. Nobody from outside has looked at the code y
 4. **Small parts can annoy.** Somebody can pay the smallest part right before a payment from another chain, which then does not fit any more and is returned. It costs them that part each time.
 5. **OKB or tokens forced into the contract** stay there for ever. They change no number.
 
+## The second key
+
+`contracts/src/SecondKey.sol`, one file, no libraries. It has no owner, no pause, no upgrade, and it takes no money.
+
+| Point | Result |
+|---|---|
+| A stolen wallet tries to change a page | Refused. The site asks the contract before it writes, and the contract knows only what the key has signed |
+| A stolen wallet names a wallet of its own, then uses that one | Naming a wallet needs the key as well |
+| A stolen wallet replaces the key | A second key cannot be added over the first. Removing needs the key, or seven days in which the key can say stop |
+| A signature is used twice | Every number that is signed contains the chain, the contract, the wallet and a counter that goes up each time |
+| A signature for one change is used for another | The key signs the SHA-256 of the whole text. One letter more is another change |
+| Somebody puts a key on a wallet that is not theirs | The wallet signs the key it adds, and the key signs the wallet |
+| X Layer does not answer | Nothing is written. There is no way around it |
+| A wrong signature costs the site money | Each call is tried out first and only sent when it would go through, with a limit for each visitor and a highest price |
+
+### What stays
+1. **The browser page that makes the key comes from this site.** Somebody who took over the site could serve another one. The code is open and a key can be made with any SLH-DSA tool.
+2. **The wallet's own signature is not quantum-safe**, and neither are its tokens. The second key protects the page.
+3. **The seven days can be used by a thief when the owner does not look.** The page shows it all that time.
+4. **The chain's built-in function is trusted.** It was tested with right and wrong signatures, and its answers match an independent library.
+
 ## The site
 
 | Point | Result |

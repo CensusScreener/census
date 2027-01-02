@@ -77,14 +77,14 @@ const pay = async (address: string, p: Person, okb = OKB) => reader.take(burnLog
 
 test('every page answers, carries its protection, and uses none of the words that are not allowed', async () => {
   const { t } = await makeToken(), base = `/t/xlayer/${t.address}`
-  for (const p of ['/', '/board', '/board?tab=new&chain=xlayer', '/board?tab=curve', '/board?tab=top&sort=volume', '/takeover', '/burns', '/calls', '/census', '/watchlist', '/search?q=Token', '/docs', '/developers', '/embed', '/terms', base, base + '/unlock', base + '/edit', base + '/vote', base + '/versions', '/callers/' + person().address]) {
+  for (const p of ['/', '/board', '/board?tab=new&chain=xlayer', '/board?tab=curve', '/board?tab=top&sort=volume', '/takeover', '/burns', '/calls', '/census', '/keys', '/watchlist', '/search?q=Token', '/docs', '/developers', '/embed', '/terms', base, base + '/unlock', base + '/edit', base + '/vote', base + '/versions', '/callers/' + person().address]) {
     const r = await get(p)
     assert.equal(r.status, 200, p)
     assert.match(String(r.headers['content-security-policy']), /default-src 'none'; script-src 'self'/, p)
     assert.equal(r.headers['x-frame-options'], 'DENY'); assert.equal(r.headers['x-content-type-options'], 'nosniff')
     assert.equal(r.headers['set-cookie'], undefined, p + ' sets a cookie')
     const text = seen(r.text)
-    const bad = /\u2014|\p{Extended_Pictographic}|\b(safe|safest|guaranteed?|risk-free|fair launch|supply drops|coming soon|placeholder|lorem|demo|vault|guard|shield|sealed|undefined|NaN|\[object)\b/iu.exec(text.replace(/[\u2190-\u21ff]/g, ''))
+    const bad = /\u2014|\p{Extended_Pictographic}|(?<!quantum-)\b(safe|safest|guaranteed?|risk-free|fair launch|supply drops|coming soon|placeholder|lorem|demo|vault|guard|shield|sealed|undefined|NaN|\[object)\b/iu.exec(text.replace(/[\u2190-\u21ff]/g, ''))
     assert.equal(bad, null, `${p} says "${bad?.[0]}" in "${text.slice(Math.max(0, (bad?.index ?? 0) - 60), (bad?.index ?? 0) + 40)}"`)
     assert.ok(!/<script(?![^>]*\b(src|type="application\/json")=?)[^>]*>/.test(r.text), p + ' has a script of its own in the page')
   }

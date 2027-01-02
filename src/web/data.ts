@@ -6,6 +6,7 @@ import { count, exact, money, percent, price, units, amount, short } from '../ut
 import { pageOf } from '../page/pages.ts'
 import { roundOf } from '../page/takeover.ts'
 import type { Burn } from '../burn/indexer.ts'
+import { guardOf } from '../key/second.ts'
 
 export const pathOf = (t: { chain: number; address: string }) => `/t/${chainById.get(t.chain)!.slug}/${t.address}`
 export const tokenPath = (chain: number, address: string) => pathOf({ chain, address })
@@ -47,7 +48,7 @@ export function apiToken(t: Token) {
     id: t.id, chain: c.slug, chain_id: c.id, address: t.address, name: t.name, symbol: t.symbol, decimals: t.decimals, supply: t.supply, burned: t.gone, created_at: t.created_at,
     launchpad: t.pad, on_curve: t.pad_state === 'curve', curve_progress: t.pad_state === 'curve' ? t.pad_progress : null,
     price_usd: t.price, price_at: t.price_at, change_5m: t.ch5m, change_1h: t.ch1h, change_6h: t.ch6h, change_24h: t.ch24h, volume_24h_usd: t.vol24h, buys_24h: t.buys24h, sells_24h: t.sells24h, traders_24h: t.traders24h,
-    liquidity_usd: t.liquidity, market_cap_usd: t.mcap, holders: t.holders, top10_percent: t.top10, page: { full: !!t.page, status: s.text }, source: t.source !== 'api' ? 'chain' : t.chain === config.relay.solana ? 'jupiter' : 'geckoterminal', url: config.site.origin + pathOf(t),
+    liquidity_usd: t.liquidity, market_cap_usd: t.mcap, holders: t.holders, top10_percent: t.top10, page: { full: !!t.page, status: s.text, second_key: !!guardOf(t) }, source: t.source !== 'api' ? 'chain' : t.chain === config.relay.solana ? 'jupiter' : 'geckoterminal', url: config.site.origin + pathOf(t),
   }
 }
 export function apiBurn(b: Burn) {

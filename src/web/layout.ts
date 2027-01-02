@@ -1,5 +1,5 @@
 // The frame every page sits in.
-import { burnReady, chainById, config } from '../config.ts'
+import { burnReady, chainById, config, keyReady } from '../config.ts'
 import { esc } from '../util/text.ts'
 import { asset } from './http.ts'
 import { tokenPath } from './data.ts'
@@ -14,6 +14,7 @@ export const ICON = {
   star: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3.200h10v13.300l-5-3.700-5 3.700z"/></svg>',
   bell: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 13.800V9a5 5 0 0 1 10 0v4.800l1.300 1.500H3.700zM8.400 17.300h3.200"/></svg>',
   share: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 12.500V3.200M6.800 6 10 3l3.200 3M4.500 10.500v6h11v-6"/></svg>',
+  key: '<svg class="keyi" viewBox="0 0 20 20" aria-hidden="true"><circle cx="6.700" cy="13.300" r="3.400"/><path d="M9.200 10.800 16.500 3.500M13.300 6.700l2.300 2.300M15.400 4.600l1.700 1.700"/></svg>',
   copy: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7h9.500v9.500H7zM13 7V3.500H3.500V13H7"/></svg>',
   out: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4.500H4.500v11h11V12M11.500 4.500h4v4M15.300 4.700 9 11"/></svg>',
 }
@@ -35,11 +36,11 @@ function header(now: string, home: boolean) {
     <button class="ico toggle" id="theme" type="button" aria-label="Change theme">${ICON.sun}${ICON.moon}</button><a class="btn btn--lamp btn--sm" href="${esc(buyHref())}"${outside(buyHref())}>Buy $${config.coin.symbol}</a>
     <button class="burger" id="burger" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu"><i></i><i></i><i></i></button></div>
 </header>
-<nav class="menu" id="menu" aria-label="Menu" hidden>${[['/board', 'Screener'], ['/#pages', 'Pages'], ['/takeover', 'Takeover'], ['/burns', 'Burns'], ['/#questions', 'Questions'], ['/calls', 'Calls'], ['/watchlist', 'Watchlist'], ['/docs', 'Docs']].map(([h, n]) => link(h!, n!, now)).join('')}</nav>${home ? '' : `<nav class="strip" aria-label="Pages">${link('/board', 'Screener', now)}${link('/takeover', 'Takeover', now)}${link('/burns', 'Burns', now)}${link('/calls', 'Calls', now)}${link('/watchlist', 'Watchlist', now)}</nav>`}`
+<nav class="menu" id="menu" aria-label="Menu" hidden>${[['/board', 'Screener'], ['/#pages', 'Pages'], ['/takeover', 'Takeover'], ['/burns', 'Burns'], ['/#questions', 'Questions'], ['/calls', 'Calls'], ['/watchlist', 'Watchlist'], ...(keyReady() ? [['/keys', 'Second key']] : []), ['/docs', 'Docs']].map(([h, n]) => link(h!, n!, now)).join('')}</nav>${home ? '' : `<nav class="strip" aria-label="Pages">${link('/board', 'Screener', now)}${link('/takeover', 'Takeover', now)}${link('/burns', 'Burns', now)}${link('/calls', 'Calls', now)}${link('/watchlist', 'Watchlist', now)}</nav>`}`
 }
 const footer = () => html`<footer class="foot"><div class="wrap">
   <a class="brand" href="/">${logo(24)}Census</a>
-  <nav aria-label="All pages"><a href="/board">Screener</a><a href="/watchlist">Watchlist</a><a href="/takeover">Takeover</a><a href="/burns">Burns</a><a href="/calls">Calls</a><a href="/docs">Docs</a><a href="/developers">Developers</a><a href="/embed">Embed</a><a href="/terms">Terms</a>${config.site.github ? `<a href="${esc(config.site.github)}"${outside(config.site.github)}>GitHub</a>` : ''}${config.site.x ? `<a href="${esc(config.site.x)}"${outside(config.site.x)}>X</a>` : ''}</nav>
+  <nav aria-label="All pages"><a href="/board">Screener</a><a href="/watchlist">Watchlist</a><a href="/takeover">Takeover</a><a href="/burns">Burns</a><a href="/calls">Calls</a>${keyReady() ? '<a href="/keys">Second key</a>' : ''}<a href="/docs">Docs</a><a href="/developers">Developers</a><a href="/embed">Embed</a><a href="/terms">Terms</a>${config.site.github ? `<a href="${esc(config.site.github)}"${outside(config.site.github)}>GitHub</a>` : ''}${config.site.x ? `<a href="${esc(config.site.x)}"${outside(config.site.x)}>X</a>` : ''}</nav>
   <p>Tokens can lose all their value. You trade at your own risk.</p></div></footer>`
 
 export interface Shell { title: string; about?: string; path: string; body: string; scripts?: string[]; home?: boolean; data?: unknown; card?: string; quiet?: boolean }

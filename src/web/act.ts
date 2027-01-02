@@ -1,5 +1,5 @@
 // Everything done by signature: writing on a page, proposing, voting, answering, reporting. Two steps: ask for the text, send it signed.
-import { chainById, config, isSolana } from '../config.ts'
+import { chainById, config, isSolana, keyReady } from '../config.ts'
 import type { Token } from '../market/store.ts'
 import { accept, messageFor, Refused, walletFor, type Act, type Action } from '../auth/messages.ts'
 import { acceptLink, contentOf, edit, judge, link, liveRow, maySuggest, openProposal, ownWallets, pageOf, propose, readContent, report, roleOf, tally } from '../page/pages.ts'
@@ -10,15 +10,16 @@ import { devFresh } from '../token/devscan.ts'
 import { db } from '../db.ts'
 import { amount, bps, count, now, percent, span, units, when } from '../util/num.ts'
 import { esc } from '../util/text.ts'
+import { guard, guardOf, needs } from '../key/second.ts'
 import { json, readJson, route } from './http.ts'
-import { html, shell } from './layout.ts'
+import { html, ICON, shell } from './layout.ts'
 import { cells, glyph, nameOf, time, tx, wallet, windowOf } from './parts.ts'
 import { pathOf } from './data.ts'
 import { findToken } from './find.ts'
 import { historyList, identity, left, MOVE } from './token.ts'
 
 const ACTIONS: Action[] = ['edit', 'propose', 'judge', 'stand', 'vote', 'recall', 'reopen', 'answer', 'report', 'link', 'accept', 'pay']
-function readAct(d: any, t: Token): Act {
+export function readAct(d: any, t: Token): Act {
   if (!ACTIONS.includes(d.action)) throw new Refused('That cannot be done here.')
   const w = String(d.wallet ?? '')
   // naming a wallet and paying work with wallets of any chain, everything else with one of the token's own
@@ -39,11 +40,12 @@ async function early(t: Token, a: Act) {
 route('POST', '/act/message', 'write', async a => {
   const d = await readJson(a), t = await findToken(String(d.chain), String(d.token)), act = { ...readAct(d, t), time: now() }
   await early(t, act)
-  return json({ act: { ...act, chain: chainById.get(t.chain)!.slug }, message: messageFor(act) })
+  return json({ act: { ...act, chain: chainById.get(t.chain)!.slug }, message: messageFor(act), second: await needs(t, act) })
 })
 route('POST', '/act/send', 'write', async a => {
   const d = await readJson(a), t = await findToken(String(d.act?.chain), String(d.act?.token)), act = readAct(d.act, t), sig = String(d.signature ?? '').slice(0, 400)
   if (act.action === 'pay') throw new Refused('That belongs to a payment.')
+  await guard(t, act)
   const message = await accept(act, sig)
   switch (act.action) {
     case 'edit': edit(t, act, sig, message); break
@@ -88,6 +90,7 @@ route('GET', '/t/:chain/:address/edit', 'page', async a => {
   <aside class="edit__s"><figure class="fig look"><div class="look__b">${c.banner ? `<img src="/img/${c.banner}" alt="">` : ''}</div><div class="look__i"><img src="${c.logo ? '/img/' + c.logo : windowOf(t.address)}" alt=""><div><b>${esc(nameOf(t))}</b><small>${esc(t.symbol)} on ${chainById.get(t.chain)!.name}</small></div></div><p class="look__t">${esc(c.text) || 'Your text appears here.'}</p><div class="look__l"></div></figure>
   ${open ? proposal(t, open) : ''}
   <section class="fig side"><h2>Who may write here</h2><p>The developer's wallet, until it has sold everything. Then the runner the holders vote for. If the developer never writes anything, somebody who paid a part can propose a page, and it goes live when at least ${config.proposal.minWallets} holders accept it within ${span(config.proposal.hours * 3600)} and more votes are for it than against.</p></section>
+  ${!keyReady() || isSolana(t.chain) ? '' : guardOf(t) ? `<section class="fig side"><h2>${ICON.key}Second key on</h2><p>When you save, your wallet signs first and then your second key. Have the file ready. <a href="/keys/${guardOf(t)!.wallet}">What it signed</a></p></section>` : `<section class="fig side"><h2>${ICON.key}Add a second key</h2><p>So that nobody who gets hold of the wallet can change this page. It is quantum-safe and costs nothing.</p><a class="btn btn--line btn--sm" href="/keys">Add one</a></section>`}
   <section class="fig side"><h2>Another wallet of the developer</h2><p>The developer can name a second wallet. Both have to sign, then it can write, answer and count as "Dev paid".</p><form id="link" class="inline"><input name="other" placeholder="Wallet address" autocomplete="off" aria-label="Wallet address"><button class="btn btn--line btn--sm">Name it</button></form><button class="quiet" type="button" id="accept">I am the named wallet</button><p class="say" role="status"></p></section></aside></div>
 </div></section>`,
   })

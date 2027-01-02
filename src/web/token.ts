@@ -22,6 +22,7 @@ import { ago, cells, chainName, coin, glyph, mark, nameOf, pct, person, pic, rec
 import { explorerAddress, pathOf, rowData, standing, tradeData } from './data.ts'
 import { findToken } from './find.ts'
 import { payPanel } from './pay.ts'
+import { guardOf } from '../key/second.ts'
 
 const PADS: Record<string, string> = { flap: 'Flap', xeno: 'Xeno', pump: 'Pump.fun' }
 export function tradeHref(t: Token): string {
@@ -37,6 +38,14 @@ export function identity(t: Token, back?: string): string {
   <p><span>${esc(t.symbol)} on ${chainName(t.chain)}</span><button class="copy" type="button" data-copy="${t.address}">${ICON.copy}<span class="adr">${short(t.address)}</span></button>${back ? `<a href="${pathOf(t)}">${back}</a>` : ''}</p></div></header>`
 }
 
+/** One line under who runs the page, when that wallet has a second key. */
+export function guarded(t: Token): string {
+  const k = guardOf(t)
+  if (!k) return ''
+  return k.lost_at
+    ? `<p class="runs is-vote">${ICON.key}<span><b>The second key was reported lost.</b> It is removed in ${span(Math.max(60, k.lost_at - now()))}, unless the key says stop.</span><a href="/keys/${k.wallet}">What that means</a></p>`
+    : `<p class="runs is-key">${ICON.key}<span><b>Second key on.</b> Changes here are signed with a quantum-safe key and checked on X Layer.</span><a href="/keys/${k.wallet}">See the proof</a></p>`
+}
 function runs(t: Token, p: Page): string {
   const s = standing(t), d = devOf(t.id), r = roundOf(t.chain, t.address), base = pathOf(t)
   if (p.run_by === 'holder') return `<p class="runs is-lit">${glyph(true)}<span><b>Run by holders.</b> ${wallet(t.chain, p.runner!)} was chosen by vote.</span><a href="${base}/vote">Who ran it before</a></p>`
@@ -141,7 +150,7 @@ route('GET', '/t/:chain/:address', 'page', async a => {
     <div class="tok__p"><b data-f="p">${price(t.price)}</b><span><small>1h</small><em data-f="h">${pct(t.ch1h)}</em><small>24h</small><em data-f="d">${pct(t.ch24h)}</em></span></div>
     <div class="tok__a"><button class="btn btn--line btn--sm" type="button" data-watch="${c.slug}:${t.address}" aria-pressed="false">${ICON.star}<span>Watch</span></button><button class="btn btn--line btn--sm" type="button" data-open="alert">${ICON.bell}<span>Alert</span></button><button class="btn btn--line btn--sm" type="button" data-share>${ICON.share}<span>Share</span></button><a class="btn btn--lamp btn--sm" href="${esc(trade)}"${outside(trade)} title="Opens ${host(trade)}">Trade</a></div>
   </header>
-  ${runs(t, p)}${about(t)}
+  ${runs(t, p)}${guarded(t)}${about(t)}
   ${same ? `<p class="same">${same === 1 ? 'One other token' : `${count(same)} other tokens`} on ${c.name} ${same === 1 ? 'uses' : 'use'} the ticker ${esc(t.symbol)}. <a href="/search?q=${encodeURIComponent(t.symbol)}&amp;chain=${c.slug}">Compare them</a></p>` : ''}
   ${stats(t)}
   ${t.pad_state === 'curve' ? `<div class="curve"><span>On ${PADS[t.pad ?? ''] ?? 'its'} curve, <b data-f="f">${percent(t.pad_progress ?? 0)}</b> filled</span><i><u style="width:${Math.max(0.5, Math.min(100, t.pad_progress ?? 0)).toFixed(1)}%"></u></i><small>When it is full, it moves to a DEX.</small></div>` : ''}
